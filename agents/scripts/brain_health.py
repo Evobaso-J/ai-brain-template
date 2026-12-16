@@ -41,13 +41,25 @@ def env_path(name, default):
 
 
 def run(cmd, cwd=None):
-    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    try:
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    except OSError as e:  # e.g. no bash at all
+        return 127, str(e)
     return r.returncode, r.stdout
+
+
+def bash():
+    """Git Bash on Windows: a bare "bash" resolves to WSL's System32\\bash.exe before PATH."""
+    if os.name == "nt":
+        git_bash = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Git" / "bin" / "bash.exe"
+        if git_bash.exists():
+            return str(git_bash)
+    return "bash"
 
 
 def jobs_status():
     """{name: (loaded, last_exit, running)} for every installed job, from the OS adapter."""
-    code, out = run(["bash", str(SCRIPTS / "os" / "detect.sh"), "status"])
+    code, out = run([bash(), str(SCRIPTS / "os" / "detect.sh"), "status"])
     if code != 0:
         return None
     jobs = {}
@@ -174,7 +186,7 @@ def check_symlinks(claude_dir, home):
 
 def notify(problems):
     sub = f"{len(problems)} problems, details in health.log" if len(problems) > 1 else "details in health.log"
-    run(["bash", str(SCRIPTS / "os" / "detect.sh"), "notify", "ai-brain health", problems[0], sub])
+    run([bash(), str(SCRIPTS / "os" / "detect.sh"), "notify", "ai-brain health", problems[0], sub])
 
 
 def main():

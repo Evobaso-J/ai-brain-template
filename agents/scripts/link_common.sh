@@ -108,7 +108,9 @@ link_one() {
   # (~/.claude/commands, ~/.claude/scripts).
   mkdir -p "$(dirname "$target")"
 
-  if [ -L "$target" ] && [ "$(readlink "$target")" = "$src" ]; then
+  if { [ -L "$target" ] && [ "$(readlink "$target")" = "$src" ]; } ||
+     { [ "$LINK_WINDOWS" = 1 ] && [ -d "$target" ] && [ -d "$src" ] &&
+       [ "$(cd "$target" && pwd -P)" = "$(cd "$src" && pwd -P)" ]; }; then  # a junction we made
     echo "ok     $name$suffix"
     LINK_OK=$((LINK_OK + 1))
   elif [ -e "$target" ] || [ -L "$target" ]; then

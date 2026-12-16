@@ -133,7 +133,12 @@ elif command -v inotifywait &>/dev/null; then
 else
   # Windows, or a machine without either tool: poll. git status is cheap on a brain-sized repo.
   echo "fswatch and inotifywait not found: polling every ${DEBOUNCE_SEC}s" >&2
+  # sync only when the tree changed since the last look: a sync that aborts (blocked push,
+  # validation) leaves it dirty, and retrying it every 30s would only repeat the abort
+  last=""
   while sleep "$DEBOUNCE_SEC"; do
-    [ -n "$(git status --porcelain 2>/dev/null)" ] && do_sync
+    now="$(git status --porcelain 2>/dev/null)"
+    [ -n "$now" ] && [ "$now" != "$last" ] && do_sync
+    last="$(git status --porcelain 2>/dev/null)"
   done
 fi

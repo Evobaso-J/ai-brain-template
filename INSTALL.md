@@ -31,10 +31,11 @@ reads first. It holds who the owner is, how they work, their tools, projects and
 Greet in the owner's language, say in three lines what the brain is and that the install takes
 about 15 minutes of conversation. Confirm the language.
 
-**Which computer.** Run `uname -s` (in PowerShell: `bash -c "uname -s"`). `Darwin` is macOS and
-`Linux` is Linux; but `Linux` with `microsoft` in `/proc/version` is WSL: the brain then serves only
-agents running inside WSL, so say so and ask whether to continue. `MINGW…`/`MSYS…`, or a PowerShell
-with no `bash`, is Windows:
+**Which computer.** In PowerShell, or when `$env:OS` / `%OS%` is `Windows_NT`, it is Windows (do not
+ask `bash`: with WSL installed it answers from Linux). Otherwise run `uname -s`: `Darwin` is macOS,
+`MINGW…`/`MSYS…` is Windows (Git Bash), `Linux` is Linux; but `Linux` with `microsoft` in
+`/proc/version` is WSL: the brain then serves only agents running inside WSL, so say so and ask
+whether to continue. On Windows:
 - Every command in this file is bash. If your shell is PowerShell, run each one through Git Bash:
   `& "$env:ProgramFiles\Git\bin\bash.exe" -lc "<command>"`. No Git Bash yet: Phase 2 installs Git
   for Windows, which brings it.

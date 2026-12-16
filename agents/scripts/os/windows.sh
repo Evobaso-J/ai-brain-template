@@ -9,7 +9,7 @@ _WIN_JOBS="${BH_SELFTEST_JOBS_DIR:-$HOME/.config/ai-brain/jobs}"
 
 _ps() { powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$1"; }
 # single quotes inside a PowerShell '...' literal are doubled
-_psq() { printf "'%s'" "${1//\'/\'\'}"; }
+_psq() { local q="'"; printf "'%s'" "${1//$q/$q$q}"; }
 
 os_install_deps() {
   # no watcher package: watch_and_push.sh falls back to polling `git status` without fswatch/inotifywait
@@ -43,11 +43,14 @@ WRAP
     settings='New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries'
   fi
   # conhost --headless keeps a console window from popping up every time a job runs
-  _ps "\$a = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument ('--headless \"' + $(_psq "$(cygpath -w /usr/bin/bash.exe)") + '\" \"' + $(_psq "$(cygpath -w "$wrapper")") + '\"');
+  _ps "\$ErrorActionPreference = 'Stop';
+try {
+\$a = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument ('--headless \"' + $(_psq "$(cygpath -w /usr/bin/bash.exe)") + '\" \"' + $(_psq "$(cygpath -w "$wrapper")") + '\"');
 \$t = $trigger;
 \$s = $settings;
 Register-ScheduledTask -TaskPath '\\ai-brain\\' -TaskName $(_psq "$name") -Action \$a -Trigger \$t -Settings \$s -Force | Out-Null;
-if ('$when' -eq 'always') { Start-ScheduledTask -TaskPath '\\ai-brain\\' -TaskName $(_psq "$name") }" || return 1
+if ('$when' -eq 'always') { Start-ScheduledTask -TaskPath '\\ai-brain\\' -TaskName $(_psq "$name") }
+} catch { Write-Error \$_; exit 1 }" || return 1
   echo "Loaded: \\ai-brain\\$name ($when)"
 }
 
@@ -63,12 +66,12 @@ os_jobs_status() {
   for f in "$_WIN_JOBS"/*.sh; do [ -e "$f" ] && names="$names,$(_psq "$(basename "$f" .sh)")"; done
   [ -n "$names" ] || return 0
   # one PowerShell call for every job: it takes about a second to start
-  # 267011 = SCHED_S_TASK_HAS_NOT_RUN
+  # 267011 = SCHED_S_TASK_HAS_NOT_RUN, 267009 = SCHED_S_TASK_RUNNING: no exit code yet
   _ps "foreach (\$n in @(${names#,})) {
   \$t = Get-ScheduledTask -TaskPath '\\ai-brain\\' -TaskName \$n -ErrorAction SilentlyContinue;
   if (-not \$t -or \$t.State -eq 'Disabled') { \"\$n no - no\"; continue }
   \$i = \$t | Get-ScheduledTaskInfo;
-  \$e = if (\$i.LastTaskResult -eq 267011) { '-' } else { \$i.LastTaskResult };
+  \$e = if (\$i.LastTaskResult -in 267011, 267009) { '-' } else { \$i.LastTaskResult };
   \$r = if (\$t.State -eq 'Running') { 'yes' } else { 'no' };
   \"\$n yes \$e \$r\" }" | tr -d '\r'
 }

@@ -46,7 +46,11 @@ fi
 # 3. Merge permissions into ~/.claude/settings.json (Claude Code only)
 # Reports its own outcome per key — no blind "Configured" line here.
 if client_present claude; then
-  "$(brain_python)" "$REPO/agents/scripts/merge_settings.py" "$REPO"
+  if PY="$(brain_python)"; then
+    "$PY" "$REPO/agents/scripts/merge_settings.py" "$REPO"
+  else
+    echo "==> WARN: no Python 3.8+ found: ~/.claude/settings.json not updated (install Python, re-run setup.sh)"
+  fi
 fi
 
 # 4. File watcher for auto-push, installed by the OS adapter (agents/scripts/os/)
