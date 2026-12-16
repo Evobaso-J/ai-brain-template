@@ -31,7 +31,7 @@ request: nobody says "log this". Check them at the end of any substantial piece 
 **Trigger phrases**: "add a task", "my priorities", "log a decision", "save this link", "prep for meeting with X", "who is Y", "weekly review", "write a post", "my voice", "add a project", "what am I working on", "playbook for", "today's priorities", "note this", "remember this", "we decided", "from now on", "what do I have pending", "wrapping up the day", "let's resume", "update the brain", "what is stale".
 
 **Fast capture**: append one line to `~/notes.txt` and stop there — no routing, no questions.
-Ask Claude to empty that file into the brain later. When the choice is between a
+Ask your agent to empty that file into the brain later. When the choice is between a
 perfect entry and no entry, take the line in `notes.txt`.
 
 ## Core Concepts

@@ -69,8 +69,5 @@ The ai-brain repo (`{{REPO}}`) commits itself within seconds of every edit
 
 ## Secrets
 
-Never ask the user to paste credentials, API tokens, PINs, or `sudo` passwords in chat.
-Call `mcp__secret-prompt__request_secret` directly without offering first (installed by setup.sh
-on macOS, see `machine/secret-prompt/`). Consume the returned `0600` file strictly inside the
-command that needs it (e.g. `"$(cat "$file")"` or `sudo -S -p '' <cmd> < "$file"`), and never
-print or copy its contents into chat.
+Never ask the user to paste credentials, API tokens, PINs, or `sudo` passwords in chat. Tell them
+which command to run in their own terminal instead.

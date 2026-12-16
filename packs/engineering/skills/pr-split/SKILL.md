@@ -123,7 +123,7 @@ Part **<index>** of stack from #<original-pr-number>:
 ## Issue
 <reference the original PR's issue (e.g. a Linear or GitHub issue) if present>
 
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
+🤖 Generated with <your agent client>
 ```
 
 Capture the new PR number; substitute into subsequent chunks' bodies as they are created. After the last chunk, go back and edit earlier chunks' bodies via `gh pr edit --body-file -` so the Stack section is fully linked.

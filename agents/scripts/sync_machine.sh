@@ -52,6 +52,7 @@ managed_source() {
     "$HOME/.gemini/config/GEMINI.md") echo "$MACHINE/claude/CLAUDE.md" ;;
     "$HOME/.codex/AGENTS.md") echo "$MACHINE/claude/CLAUDE.md" ;;
     "$HOME/.copilot/copilot-instructions.md") echo "$MACHINE/claude/CLAUDE.md" ;;
+    "$HOME/.config/opencode/AGENTS.md") echo "$MACHINE/claude/CLAUDE.md" ;;
     "$HOME/.claude/commands/"*.md)
       echo "$MACHINE/claude/commands/$(basename "$1")" ;;
     "$HOME/.claude/scripts/"*.sh)
@@ -113,16 +114,24 @@ done
 # Symlink: every edit to ~/.claude/CLAUDE.md (by hand, /memory, or Claude, whose
 # Edit tool refuses to write through a symlink and writes the target instead)
 # lands in the brain and the watcher commits it.
-# Linked across all agent tools on the machine so global rules apply everywhere.
-link_one "$MACHINE/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
-link_one "$MACHINE/claude/CLAUDE.md" "$HOME/.gemini/GEMINI.md" "(antigravity/gemini)"
-link_one "$MACHINE/claude/CLAUDE.md" "$HOME/.gemini/config/GEMINI.md" "(antigravity-config)"
-link_one "$MACHINE/claude/CLAUDE.md" "$HOME/.codex/AGENTS.md" "(codex)"
-link_one "$MACHINE/claude/CLAUDE.md" "$HOME/.copilot/copilot-instructions.md" "(copilot)"
+# Linked into every agent client installed on the machine, so global rules apply
+# everywhere. A client that is not installed gets nothing (no stray config dirs).
+GLOBAL_MD="$MACHINE/claude/CLAUDE.md"
+if client_present claude;   then link_one "$GLOBAL_MD" "$HOME/.claude/CLAUDE.md"; fi
+if client_present gemini;   then
+  link_one "$GLOBAL_MD" "$HOME/.gemini/GEMINI.md" "(gemini)"
+  link_one "$GLOBAL_MD" "$HOME/.gemini/config/GEMINI.md" "(gemini-config)"
+fi
+if client_present codex;    then link_one "$GLOBAL_MD" "$HOME/.codex/AGENTS.md" "(codex)"; fi
+if client_present copilot;  then link_one "$GLOBAL_MD" "$HOME/.copilot/copilot-instructions.md" "(copilot)"; fi
+if client_present opencode; then link_one "$GLOBAL_MD" "$HOME/.config/opencode/AGENTS.md" "(opencode)"; fi
+# Cursor keeps user rules in its settings UI, not in a file: nothing to link.
 
 # --- Claude Code commands and scripts ---------------------------------------
-link_dir_files "$MACHINE/claude/commands" "$HOME/.claude/commands" --glob '*.md'
-link_dir_files "$MACHINE/claude/scripts"  "$HOME/.claude/scripts"  --glob '*.sh'
+if client_present claude; then
+  link_dir_files "$MACHINE/claude/commands" "$HOME/.claude/commands" --glob '*.md'
+  link_dir_files "$MACHINE/claude/scripts"  "$HOME/.claude/scripts"  --glob '*.sh'
+fi
 
 # --- VS Code: copy, do not link ---------------------------------------------
 VSCODE_USER="$HOME/Library/Application Support/Code/User"

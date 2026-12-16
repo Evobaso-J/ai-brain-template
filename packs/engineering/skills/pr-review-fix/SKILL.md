@@ -54,7 +54,7 @@ Build a list of `{id, file, line, author, body, thread_state}`. Filter out resol
 
 **If no review and no open comments exist** (nobody has reviewed the PR yet), generate one before proceeding:
 
-1. Spawn an independent reviewer with NO biases — give it only the PR diff and a neutral brief. Prefer the `code-reviewer` subagent via the Agent tool; otherwise run `/code-review high`. Brief:
+1. Spawn an independent reviewer with NO biases — give it only the PR diff and a neutral brief. Prefer a fresh reviewer sub-agent if your client supports sub-agents (in Claude Code, the `code-reviewer` subagent via the Agent tool, or `/code-review high`); otherwise do the review yourself from the diff and the brief alone. Brief:
 
    > Review PR #N purely on its merits. Here is the diff (`git diff <base>...HEAD`). Surface correctness bugs, security issues, and broken contracts in the changed code. Do not assume any prior intent or scope beyond what the diff shows. Report findings as `{file, line, severity, description}`.
 
@@ -132,7 +132,7 @@ For each **clarify** comment, draft a one-paragraph reply and post it via the sa
 
 ## Step 8: Pass 2 — one re-review only
 
-Invoke an independent reviewer. Prefer the `code-reviewer` subagent via the Agent tool if available; otherwise run `/code-review high`. Brief it explicitly:
+Invoke an independent reviewer. Prefer a fresh reviewer sub-agent if your client supports sub-agents (in Claude Code, the `code-reviewer` subagent via the Agent tool, or `/code-review high`); otherwise do the review yourself from the diff and the brief alone. Brief it explicitly:
 
 > Review PR #N. Focus on correctness regressions introduced by the latest commit. Do NOT surface nits, style, or adjacent refactors. In-scope is the PR's diff surface only (`git diff <base>...HEAD`) — anything touching code the PR did not change is intentionally deferred.
 

@@ -1,6 +1,6 @@
 ---
 name: pickup
-description: Morning restart. First checks in the issue tracker (optional) what changed since yesterday (issues new or reassigned to me, streams whose tracker status no longer matches), then reads the pending streams saved by /eod in operations/streams/ and for each one opens an iTerm tab with a new claude session in the right working directory, which reads the stream file and starts with a recap of the task's state. Use when the user says "/pickup", "where was I", "resume yesterday's work", "what did I leave pending", "pick up where I left off", "good morning, let's work". Trigger - /pickup.
+description: Morning restart. First checks in the issue tracker (optional) what changed since yesterday (issues new or reassigned to me, streams whose tracker status no longer matches), then reads the pending streams saved by /eod in operations/streams/ and for each one opens an iTerm tab with a new agent session in the right working directory, which reads the stream file and starts with a recap of the task's state. Use when the user says "/pickup", "where was I", "resume yesterday's work", "what did I leave pending", "pick up where I left off", "good morning, let's work". Trigger - /pickup.
 user-invocable: true
 allowed-tools: Read, Edit, Glob, Grep, Bash, ToolSearch, AskUserQuestion
 ---
@@ -12,6 +12,13 @@ night and reopens the work.
 
 **Paths:** relative paths (`operations/…`) are under the brain root (`$BRAIN_DIR`, e.g.
 `~/ai-brain/`).
+
+**Client support:** opening the tabs (Step 3) currently works only with Claude Code in iTerm: it
+types `claude` into each tab. With another client, print the `cd` and recap prompt per stream for
+the user to start by hand.
+
+**Questions:** "multiple-choice question" below means your client's choice widget if it has one
+(e.g. `AskUserQuestion` in Claude Code), otherwise a numbered list in one message.
 
 Arguments: `/pickup` (P0-P2 objectives automatically, the rest on request), `/pickup all`,
 `/pickup abc-1527 abc-1529` (only those, case-insensitive, also searched among the personal
@@ -82,7 +89,7 @@ not a gate.
 
 `operations/streams/*.md` (not `archive/`). Personal streams in `operations/personal/streams/*.md`
 never open automatically: they are read only with explicit ids or with `/pickup personal`, which
-skips Step 0 and the work-objective rules and asks with a multiple-choice `AskUserQuestion` which
+skips Step 0 and the work-objective rules and asks with a multiple-choice question which
 ones to open, listing first the streams tied to a `scope: personal` objective. Outside
 `/pickup personal` only `scope: work` objectives are read. The frontmatter is flat, one line per
 key:
@@ -104,7 +111,7 @@ ascending (empty = 5), then `updated` descending. A stream's **position** is `P<
 its place (1, 2, …) inside the objective in this order. Without an objective: `--`.
 
 **Streams without an objective** (`none` or missing field): before deciding whether to open it,
-ask for the objective with `AskUserQuestion`, one question per stream. Options: the objectives in
+ask for the objective with a multiple-choice question, one per stream. Options: the objectives in
 priority order, "(Recommended)" on the one whose `linear:` is the issue's project, plus "none".
 Write the answer into the file's `objective:` field with Edit (the only write `/pickup` makes).
 
@@ -128,11 +135,11 @@ blocker in 🚧 Blocker):
 1. **Automatically**: streams of P0, P1 and P2 objectives, except the stalled ones (below).
 2. **On request**: streams of P3 objectives, without an objective, and the stalled ones: `active`
    with `updated` older than 7 days, with "stalled for N days: park it?" in `note` and in the
-   option description. One multiple-choice `AskUserQuestion` "Which ones do I open today, besides
+   option description. One multiple-choice question "Which ones do I open today, besides
    the automatic ones?", options in the order above with `next_step` in the description. More
    than 4: the first 3, the rest via "Other". No question if there are none.
 3. **Active-fronts limit** (`growth.max_active_streams`): if the `active` streams chosen in points
-   1-2 exceed it, one multiple-choice `AskUserQuestion` "N are active, the limit is M: which ones
+   1-2 exceed it, one multiple-choice question "N are active, the limit is M: which ones
    stay out today?", with "(Recommended)" on the last ones in the order. `review` and `blocked`
    do not count: the ball is in someone else's court.
 
@@ -179,7 +186,7 @@ Without the wait the command gets eaten by the line editor; Ctrl-U (`character i
 anything already in the line buffer. On another terminal, adapt the opening command (or keep a
 helper script for it) — the rest of the skill does not change.
 
-The session name (`claude --name`) is the Step 1 position plus the stream `title`, e.g.
+The session name (`claude --name` in Claude Code) is the Step 1 position plus the stream `title`, e.g.
 `P1.2 - Card variant gallery route`. The `/resume` picker and the tab title then show at once
 what matters most.
 

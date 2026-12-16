@@ -13,7 +13,7 @@ Checks:
   sync.log  no new CONFLICT / ABORTED / push FAILED line since the previous check
   eod       the previous weekday has a `done:` line in eod.log
   cleanup   worktree_cleanup.log has a `done:` line in the last 8 days
-  symlinks  no dangling symlink under ~/.claude (skills, commands, scripts, hooks, CLAUDE.md)
+  symlinks  no dangling symlink in any client the brain links into (~/.claude, ~/.agents/skills, global instructions files)
 
 Output: one line per check in health.log, plus one macOS notification listing the failures.
 Exit 1 when any check fails, so launchd records it too.
@@ -144,11 +144,13 @@ def check_cleanup(log, today):
     return []
 
 
-def check_symlinks(claude_dir):
+def check_symlinks(claude_dir, home):
     dangling = []
-    candidates = [claude_dir / "CLAUDE.md"]
-    for sub in ("skills", "commands", "scripts", "hooks"):
-        d = claude_dir / sub
+    # every client the brain links into: global instructions files and skills dirs
+    candidates = [claude_dir / "CLAUDE.md", home / ".codex" / "AGENTS.md", home / ".gemini" / "GEMINI.md",
+                  home / ".copilot" / "copilot-instructions.md", home / ".config" / "opencode" / "AGENTS.md"]
+    dirs = [claude_dir / sub for sub in ("skills", "commands", "scripts", "hooks")] + [home / ".agents" / "skills"]
+    for d in dirs:
         if d.is_dir():
             candidates += list(d.iterdir())
     for p in candidates:
@@ -170,6 +172,7 @@ def main():
     repo = env_path("BH_REPO", BRAIN)
     agents_dir = env_path("BH_AGENTS_DIR", HOME / "Library" / "LaunchAgents")
     claude_dir = env_path("BH_CLAUDE_DIR", HOME / ".claude")
+    client_home = env_path("BH_HOME", HOME)
     sync_log = env_path("BH_SYNC_LOG", SCRIPTS / "sync.log")
     eod_log = env_path("BH_EOD_LOG", SCRIPTS / "eod.log")
     wt_log = env_path("BH_WT_LOG", SCRIPTS / "worktree_cleanup.log")
@@ -192,7 +195,7 @@ def main():
         "eod": check_eod(eod_log, today),
         # engineering pack only: no job and no log means nothing to check
         "cleanup": check_cleanup(wt_log, today) if wt_log.exists() or (agents_dir / "com.ai-brain.worktree-cleanup.plist").exists() else [],
-        "symlinks": check_symlinks(claude_dir),
+        "symlinks": check_symlinks(claude_dir, client_home),
     }
 
     problems = [p for ps in results.values() for p in ps]
@@ -222,7 +225,7 @@ def self_test():
         (t / "wt.log").write_text("[2026-11-01 09:00:00] done: 3 removed\n")
         (t / "agents").mkdir()
         (t / "agents" / "com.ai-brain.selftest-ghost.plist").write_text("")  # never loaded
-        base = {"BH_AGENTS_DIR": str(t / "agents"), "BH_CLAUDE_DIR": str(t / "claude"),
+        base = {"BH_AGENTS_DIR": str(t / "agents"), "BH_CLAUDE_DIR": str(t / "claude"), "BH_HOME": str(t),
                 "BH_SYNC_LOG": str(t / "sync.log"), "BH_EOD_LOG": str(t / "eod.log"),
                 "BH_WT_LOG": str(t / "wt.log"), "BH_HEALTH_LOG": str(t / "health.log"),
                 "BH_STATE": str(t / "state.json"), "BH_TODAY": "2026-11-13", "BH_NO_NOTIFY": "1"}

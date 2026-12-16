@@ -1,8 +1,8 @@
 # Install the AI Brain — runbook for the installing agent
 
-You are an AI agent (Claude Code, T3, Codex, Gemini CLI or similar) and the person talking to you
-wants their own AI Brain. This file is your script. The person is the **owner**. They may not be
-a developer: a CRM specialist, a GIS analyst, a teacher, a lawyer. Do not assume a terminal habit,
+You are an AI agent (Claude Code, Codex, Gemini CLI, Copilot CLI, Cursor, OpenCode or similar)
+and the person talking to you wants their own AI Brain. This file is your script. The person is
+the **owner**. They may not be a developer: a CRM specialist, a GIS analyst, a teacher, a lawyer. Do not assume a terminal habit,
 GitHub, or code.
 
 The result: a private folder (git-versioned, GitHub optional) that every future agent session
@@ -107,8 +107,9 @@ Signals worth extracting:
   `.csv` exports → CRM; `.ts .py` + `gh` → software).
 - **Projects** from folder names that look like clients, campaigns, areas or repositories.
 - **People** from recurring meetings: names and the meeting they share, nothing more.
-- **Existing setup** from `config`: an existing `~/.claude/CLAUDE.md` with many lines means the
-  owner already wrote rules. Plan to merge them (Phase 8), never to overwrite them.
+- **Existing setup** from `config`: an existing global instructions file with many lines (e.g.
+  `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`) means the owner already
+  wrote rules. Plan to merge them (Phase 8), never to overwrite them.
 
 ## Phase 5 — Interview
 
@@ -126,7 +127,7 @@ Adapt words to the role. Suggested order:
 7. What are your 1–3 goals for the next three months? — becomes `operations/goals.yaml`.
 8. How should the agent behave with you? (ask before sending messages, how brief, what never to do)
    — becomes the rules in `machine/claude/CLAUDE.md`. Show the template's example rules
-   (close tasks, ask before irreversible actions, approve comments, secrets) and ask which to keep.
+   (close tasks, ask before irreversible actions, approve comments) and ask which to keep.
 9. Do you often weigh options before a big decision? — decides the `/debate` skill.
 
 Optional, if the owner writes externally: ask for one or two samples of their writing to fill
@@ -168,7 +169,7 @@ Write in the brain folder only.
 6. **`machine/claude/CLAUDE.md`**: add a `## Language` section ("Talk to me in <language>."), keep
    the example rules the owner kept in Q8, delete the others, add their own. If you delete "Comments
    to people", also delete rule 12 in `AGENTS.md`, which points to it. Keep the `{{REPO}}` placeholders: `setup.sh` fills them.
-   If the owner has an existing `~/.claude/CLAUDE.md` (scan), read it only now, and only if they
+   If the owner has an existing global instructions file (scan), read it only now, and only if they
    agree, and fold its rules in.
 7. **Removed modules**: delete the folder, then `grep -rn "<module>/" . --exclude-dir=.git
    --exclude-dir=packs` and remove or reword every hit (routing tables in `SKILL.md`, `AGENTS.md`,
@@ -183,16 +184,19 @@ Write in the brain folder only.
 
 Tell the owner what happens next, then ask for a yes:
 
-- `~/.claude/CLAUDE.md` becomes a link to the brain's `machine/claude/CLAUDE.md`, so every new agent
-  session finds the brain. Same for `~/.gemini/GEMINI.md`, `~/.codex/AGENTS.md` and
-  `~/.copilot/copilot-instructions.md`, so Gemini CLI, Codex and Copilot read it too. An existing file is never overwritten: setup warns and stops there.
-- A few keys are added to `~/.claude/settings.json` (nothing removed).
-- The brain's skills are linked into `~/.claude/skills/`.
+- Setup configures only the agent clients installed on this computer and installs none. Each one
+  gets a link from its global instructions file to the brain's `machine/claude/CLAUDE.md`, so
+  every new agent session finds the brain (paths per client in `machine/README.md`). An existing
+  file is never overwritten: setup warns and stops there.
+- The brain's skills are linked into `~/.claude/skills/` if Claude Code is installed, and into
+  `~/.agents/skills/` for Codex, Gemini CLI, Copilot CLI, Cursor or OpenCode.
+- If Claude Code is installed, a few keys are added to `~/.claude/settings.json` (nothing removed).
 - A background job saves the brain on every change (and pushes it, if it has a GitHub copy).
-  On macOS, also a daily health check and the end-of-day snapshot.
+  On macOS, also a daily health check and the end-of-day snapshot, which runs the client named
+  in `~/.config/ai-brain/agent`.
 
-Then run `bash setup.sh` (it also fills the `{{REPO}}` placeholders). If it reports an existing `~/.claude/CLAUDE.md` and the owner agreed to
-fold it in (Phase 7.6), run `bash agents/scripts/sync_machine.sh --adopt ~/.claude/CLAUDE.md`
+Then run `bash setup.sh` (it also fills the `{{REPO}}` placeholders). If it reports an existing global instructions file (e.g. `~/.claude/CLAUDE.md`) and the owner
+agreed to fold it in (Phase 7.6), run `bash agents/scripts/sync_machine.sh --adopt <that path>`
 after an explicit yes for that command: it replaces their file with the link and keeps a backup.
 
 `setup.sh` prints `WARN` for anything it could not do. Report each one in plain words with the fix.
@@ -242,8 +246,9 @@ phase runs again. On a yes, go step by step and wait for the owner after each on
    ```bash
    gh auth login --hostname github.com --git-protocol https --web --clipboard
    ```
-   - In Claude Code: they type `!` followed by the command in the chat box.
-   - Elsewhere, guide them: on macOS press Cmd+Space, type "Terminal", Enter; paste the command,
+   - If your client runs shell commands typed in the chat box, tell them how (e.g. `!` followed
+     by the command in Claude Code, Gemini CLI or Copilot CLI).
+   - Otherwise, guide them: on macOS press Cmd+Space, type "Terminal", Enter; paste the command,
      Enter. On Windows: Start, "Terminal".
    - What they will see: a yes/no question (press Enter), then a code already copied for them and
      "Press Enter to open github.com in your browser" (press Enter). In the browser: sign in, paste

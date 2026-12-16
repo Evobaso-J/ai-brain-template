@@ -26,7 +26,8 @@ Routing: see `SKILL.md`. This file defines behavioral rules, conventions, and th
     will say "log this": if a trigger fired, write it, then mention it in one line.
 12. **Never post a comment unapproved, and keep it short.** Any comment to a person — issue
     tracker, GitHub, chat — needs my explicit yes on the draft first, and must stay 3–6 readable
-    lines with no code blocks or pasted evidence. Full rule in `~/.claude/CLAUDE.md`.
+    lines with no code blocks or pasted evidence. Full rule in the global instructions file
+    (`machine/claude/CLAUDE.md`).
 
 ## Capture Triggers — keyed on what happened
 
@@ -80,8 +81,9 @@ on the spot. So save the stream file whenever one of these happens. Don't wait t
 
 **How to save — in the background, never blocking the work:**
 
-1. Start one background subagent (`Agent` with `subagent_type: "fork"`). It inherits the context,
-   so the prompt can be one line: `checkpoint stream <id>: <the signal>`.
+1. Start one background sub-agent that inherits the context, if your client supports it (in
+   Claude Code: `Agent` with `subagent_type: "fork"`), so the prompt can be one line:
+   `checkpoint stream <id>: <the signal>`.
 2. The fork writes only `operations/streams/<id>.md` (personal: `operations/personal/streams/<id>.md`).
    It uses the frontmatter and sections of `skills/eod/SKILL.md` step 2, with `source: checkpoint`
    and `session_id` = the current session. It asks no questions: on a new stream, `objective`
@@ -91,7 +93,8 @@ on the spot. So save the stream file whenever one of these happens. Don't wait t
    recap written by hand.
 4. Keep working. Do not wait for the result. Mention it in one line only if the fork fails.
 
-No Agent tool (headless, or you are already a subagent)? Do the same write inline, in one Edit.
+No background sub-agents (other client, headless, or you are already a sub-agent)? Do the same
+write inline, in one edit.
 Skip it for a read-only question or for 2-turn sessions with no stream: those are not workstreams.
 
 ### Capacity gate — before a new work stream starts
@@ -105,7 +108,8 @@ personal streams or to a task that belongs to an existing stream.
 
 1. Read the `scope: work` `objectives` and `growth` from `operations/goals.yaml`, and count `status: active` in
    `operations/streams/*.md`.
-2. One `AskUserQuestion` with two questions:
+2. One message with two questions, with your client's choice widget if it has one (e.g.
+   `AskUserQuestion` in Claude Code), otherwise as numbered lists:
    - **Objective**: the objectives in priority order, "(Recommended)" on the one whose `linear:`
      is the issue's project, plus "none (off roadmap)".
    - **Stop if**: "by the objective's due_date", "within 1 week", "within 2 weeks"
