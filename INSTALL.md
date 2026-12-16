@@ -197,11 +197,14 @@ Skip if `git remote get-url origin` already points to the owner's own repository
 by hand with `gh repo create`). If it points to `Evobaso-J/ai-brain-template`, run
 `git remote remove origin` first: that is the template, not their brain.
 
-Tell the owner, in at most 3 lines, then ask yes or no:
+Tell the owner, in at most 5 lines, then ask yes or no:
 
-> Your brain already keeps every version on this computer. A private copy on GitHub adds two
-> things: a backup if this computer breaks or is lost, and the same brain on another computer.
-> It is free and private: only you can see it. Want to set it up? About 10 minutes.
+> Your brain is versioned: every change is saved as a version, with its date. You can see what
+> changed and when, and undo any change, including one an agent got wrong.
+> A private copy on GitHub keeps that whole history safe off this computer and lets you browse
+> it from anywhere, even from a browser or your phone. It also gives you a backup if this computer
+> breaks, and the same brain on another computer. Free and private: only you can see it.
+> Want to set it up? About 10 minutes.
 
 A no ends the install: tell them they can ask "set up GitHub for my brain" any time, and this
 phase runs again. On a yes, go step by step and wait for the owner after each one.
