@@ -11,10 +11,9 @@ source "$REPO/agents/scripts/os/detect.sh"
 export PYTHONUTF8=1
 
 # 1. Find the agent clients on this machine
-FOUND=""
-for c in $BRAIN_CLIENTS; do
-  if client_present "$c"; then FOUND="$FOUND $c"; fi
-done
+FOUND="$(clients_present | tr '\n' ' ')"
+FOUND=" ${FOUND% }"
+[ "$FOUND" = " " ] && FOUND=""
 if [ -z "$FOUND" ]; then
   echo "ERROR: no agent client found (looked for: $BRAIN_CLIENTS)." >&2
   echo "       Install the brain from inside the agent you use: see INSTALL.md." >&2
@@ -24,12 +23,12 @@ echo "==> Agent clients found:$FOUND"
 # Scheduled jobs run through agents/scripts/run_agent.sh with this client. Edit the file to switch.
 if [ ! -s "$HOME/.config/ai-brain/agent" ]; then
   mkdir -p "$HOME/.config/ai-brain"
-  for c in claude codex gemini agy copilot; do
-    if command -v "$c" >/dev/null 2>&1; then echo "$c" > "$HOME/.config/ai-brain/agent"; break; fi
+  for c in $BRAIN_CLIENTS; do
+    if client_runnable "$c"; then echo "$c" > "$HOME/.config/ai-brain/agent"; break; fi
   done
 fi
 if [ ! -s "$HOME/.config/ai-brain/agent" ]; then
-  echo "==> WARN: no client here can run scheduled jobs (needs claude, codex, gemini, agy or copilot):"
+  echo "==> WARN: no client here can run scheduled jobs (needs a client with a headless mode: see agents/scripts/clients/):"
   echo "         the end-of-day snapshot is not scheduled"
 fi
 

@@ -13,12 +13,22 @@ next step is. Sessions are not resumed: what matters ends up in the file.
 `/pickup` reads exactly what this skill writes.
 
 **Client support:** session transcripts (Step 1 and 1b) are read through
-`agents/scripts/sessions.py`, which covers Claude Code, Codex, Gemini CLI and Copilot CLI. Sessions
-of other clients (OpenCode, Antigravity, Cursor) are invisible: their streams are updated only from
-git, PRs and the tracker, and no new stream of theirs is discovered, also in `--auto`.
+`agents/scripts/sessions.py`, which has a reader for Claude Code, Codex, Gemini CLI and Copilot CLI
+sessions (`agents/scripts/clients/<name>.py`). Sessions of other clients (OpenCode, Antigravity,
+Cursor) are invisible: their streams are updated only from git, PRs and the tracker. Which client
+*runs* `/eod` does not matter: `--auto` gets the same prepared facts with every one of them.
 
 Modes: interactive (default) and `--auto` (the 18:00 background job, `agents/scripts/eod_snapshot.sh`;
 no questions).
+
+**`--auto` works from prepared facts, never from commands.** The job runs
+`agents/scripts/eod_context.py` first and puts its output in the prompt: the existing streams, the
+session list, git and PR facts per repo (with the open PRs' latest reviews and comments), the
+stale-brain check and the session digests. Use those sections wherever a step below says to run
+`sessions.py`, `git`, `gh` or `stale_brain.py`, and run no shell command: some clients cannot,
+and the result must be the same with every client. What the facts do not cover (the tracker, if
+your client has it as a tool) you may still look up. The only other differences in `--auto` are in
+Steps 3 and 4.
 
 **Paths:** every relative path in this skill (`operations/…`, `agents/…`, `work/…`,
 `AGENTS.md`) is under the brain root (`$BRAIN_DIR`, e.g. `~/ai-brain/`), whatever cwd the session
@@ -191,7 +201,7 @@ Field rules:
 
 - `status`: `active` (being worked on), `blocked` (depends on others, `blocker` required),
   `review` (PR open, ball in the reviewer's court), `parked` (suspended by choice — `/pickup`
-  ignores it).
+  ignores it). `archived` only in `--auto`, for a finished stream (Step 3).
 - No `priority` on the stream: priority lives only on the objective in `goals.yaml` (P0-P3) and
   the stream inherits it.
 - `objective`: the `id` of an objective in `goals.yaml`, or `none` (off roadmap, flagged in
@@ -228,7 +238,8 @@ Field rules:
 
 A stream with a merged PR or a tracker issue whose status is completed or canceled is marked
 `→ archive`. The move to `operations/streams/archive/` happens in Step 4, with `git mv` (never
-`rm`): the recap stays searchable. Say so in the final report, not silently.
+`rm`): the recap stays searchable. In `--auto`, write `status: archived` in the file instead: the
+job moves it after you finish. Say so in the final report, not silently.
 
 ## Step 4: confirm and write
 

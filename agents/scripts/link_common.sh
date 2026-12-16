@@ -23,23 +23,8 @@ link_resolve_brain() {
   printf '%s\n' "$brain"
 }
 
-# client_present <client>: the agent client is on PATH or has its config dir.
-# The brain installs no client; it only wires the ones already on the machine.
-client_present() {
-  local dir
-  case "$1" in
-    claude)   dir="$HOME/.claude" ;;
-    codex)    dir="$HOME/.codex" ;;
-    gemini)   dir="$HOME/.gemini" ;;
-    copilot)  dir="$HOME/.copilot" ;;
-    opencode) dir="$HOME/.config/opencode" ;;
-    cursor)   dir="$HOME/.cursor" ;;
-    *) return 1 ;;
-  esac
-  # gemini also covers Antigravity CLI (agy), its successor, which reads the same ~/.gemini
-  command -v "$1" >/dev/null 2>&1 || [ -d "$dir" ] || { [ "$1" = gemini ] && command -v agy >/dev/null 2>&1; }
-}
-BRAIN_CLIENTS="claude codex gemini copilot opencode cursor"
+# Which clients are installed, and where each reads instructions and skills: clients/ adapters.
+source "$(dirname "${BASH_SOURCE[0]}")/clients/client.sh"
 
 # Git Bash on Windows: make `ln -s` create a real NTFS symlink or fail. The MSYS default
 # silently copies, which would fork the brain's files. Native symlinks need Developer Mode.

@@ -29,12 +29,24 @@ notify() { os_notify "EOD" "$1" "$2"; }
 
 log "=== eod snapshot starting ($TODAY) ==="
 
-PROMPT='Read skills/eod/SKILL.md and run it in --auto mode.
+# The facts are collected here, not by the agent: the same run then works with every client,
+# also those that run no shell headless (see eod_context.py).
+if PY="$(brain_python)" && FACTS="$("$PY" "$SCRIPTS/eod_context.py" 2>>"$LOG")"; then
+  log "facts collected ($(printf '%s' "$FACTS" | wc -c | tr -d ' ') bytes)"
+else
+  log "FAILED: could not collect the facts (eod_context.py)"
+  notify "End-of-day snapshot failed: facts not collected. See eod.log" "error"
+  exit 1
+fi
+
+PROMPT="Read skills/eod/SKILL.md and run it in --auto mode, with the prepared facts below.
 
 Unattended run. Do not ask questions. Write the stream files without waiting for confirmation,
 and mark every low-confidence deduction in the final report so it can be corrected tomorrow
 morning. Do not publish anything outward: no chat message, no issue comment, no PR comment. Do not
-touch any branch: no commit, no push, no stash.'
+touch any branch: no commit, no push, no stash. Run no shell command: every fact you need is below.
+
+$FACTS"
 
 REPORT="$(mktemp "${TMPDIR:-/tmp}/eod-report.XXXXXX")"
 # A connection dropped mid-response ("API Error: Connection lost mid-response") is how this job
@@ -52,6 +64,13 @@ for attempt in 1 2; do
 done
 
 { echo "--- report (exit $STATUS) ---"; cat "$REPORT"; } >>"$LOG"
+
+# --auto marks a finished stream `status: archived` (it runs no shell, so it cannot move files):
+# move those into archive/ here. The brain's watcher commits the move.
+for f in "$STREAMS"/*.md; do
+  [[ -f "$f" ]] && grep -qx 'status: archived' "$f" || continue
+  mkdir -p "$STREAMS/archive" && mv "$f" "$STREAMS/archive/" && log "archived $(basename "$f")"
+done
 
 COUNT=0
 [[ -d "$STREAMS" ]] && COUNT="$(ls -1 "$STREAMS"/*.md 2>/dev/null | wc -l | tr -d ' ')"

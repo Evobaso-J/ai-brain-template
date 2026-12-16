@@ -47,17 +47,13 @@ managed_source() {
     "$HOME/.zprofile")  echo "$MACHINE/dotfiles/zprofile" ;;
     "$HOME/.bashrc")    echo "$MACHINE/dotfiles/bashrc" ;;
     "$HOME/.gitconfig") echo "$MACHINE/dotfiles/gitconfig" ;;
-    "$HOME/.claude/CLAUDE.md") echo "$MACHINE/claude/CLAUDE.md" ;;
-    "$HOME/.gemini/GEMINI.md") echo "$MACHINE/claude/CLAUDE.md" ;;
-    "$HOME/.gemini/config/GEMINI.md") echo "$MACHINE/claude/CLAUDE.md" ;;
-    "$HOME/.codex/AGENTS.md") echo "$MACHINE/claude/CLAUDE.md" ;;
-    "$HOME/.copilot/copilot-instructions.md") echo "$MACHINE/claude/CLAUDE.md" ;;
-    "$HOME/.config/opencode/AGENTS.md") echo "$MACHINE/claude/CLAUDE.md" ;;
     "$HOME/.claude/commands/"*.md)
       echo "$MACHINE/claude/commands/$(basename "$1")" ;;
     "$HOME/.claude/scripts/"*.sh)
       echo "$MACHINE/claude/scripts/$(basename "$1")" ;;
-    *) echo "" ;;
+    *) # a global instructions file of any client adapter
+       bash "$(dirname "${BASH_SOURCE[0]}")/clients/client.sh" targets | grep -qxF "$1" \
+         && echo "$MACHINE/claude/CLAUDE.md" || echo "" ;;
   esac
 }
 
@@ -121,15 +117,10 @@ done
 # Linked into every agent client installed on the machine, so global rules apply
 # everywhere. A client that is not installed gets nothing (no stray config dirs).
 GLOBAL_MD="$MACHINE/claude/CLAUDE.md"
-if client_present claude;   then link_one "$GLOBAL_MD" "$HOME/.claude/CLAUDE.md"; fi
-if client_present gemini;   then
-  link_one "$GLOBAL_MD" "$HOME/.gemini/GEMINI.md" "(gemini)"
-  link_one "$GLOBAL_MD" "$HOME/.gemini/config/GEMINI.md" "(gemini-config)"
-fi
-if client_present codex;    then link_one "$GLOBAL_MD" "$HOME/.codex/AGENTS.md" "(codex)"; fi
-if client_present copilot;  then link_one "$GLOBAL_MD" "$HOME/.copilot/copilot-instructions.md" "(copilot)"; fi
-if client_present opencode; then link_one "$GLOBAL_MD" "$HOME/.config/opencode/AGENTS.md" "(opencode)"; fi
-# Cursor keeps user rules in its settings UI, not in a file: nothing to link.
+# The files come from each client's adapter (clients/<name>.sh, client_instructions).
+while IFS=' ' read -r c target; do
+  link_one "$GLOBAL_MD" "$target" "($c)"
+done < <(for c in $(clients_present); do client_call "$c" client_instructions | sed "s|^|$c |"; done | awk '!seen[$2]++')
 
 # --- Claude Code commands and scripts ---------------------------------------
 if client_present claude; then

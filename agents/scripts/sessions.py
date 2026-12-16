@@ -4,14 +4,13 @@
   sessions.py [--since HOURS] [--cwd PATH] [--json]   recent sessions, newest first
   sessions.py show SESSION_ID                          one session's user/assistant messages
 
-Supported clients and where they keep transcripts (formats checked against each client's source):
-  claude   ~/.claude/projects/<encoded-cwd>/<session_id>.jsonl
-  codex    ~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl
-  gemini   ~/.gemini/tmp/<project>/chats/session-*.jsonl (cwd in <project>/.project_root)
-  copilot  ~/.copilot/session-state/<session_id>/events.jsonl (+ workspace.yaml)
+Each client that keeps readable transcripts has an adapter, agents/scripts/clients/<name>.py:
+  transcripts(home) -> the transcript paths     parse(path) -> one normalized session
+built with this module's helpers (jsonl, text, session). Today: claude, codex, gemini, copilot.
 Not supported: OpenCode (SQLite store whose schema is still changing), Antigravity, Cursor.
 """
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -20,10 +19,14 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+CLIENTS = Path(__file__).resolve().parent / "clients"
+# the adapters import their shared helpers from this module, also when it runs as a script
+sys.modules.setdefault("sessions", sys.modules[__name__])
+
 REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>\s*", re.S)
 
 
-def _jsonl(path):
+def jsonl(path):
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             line = line.strip()
@@ -37,7 +40,7 @@ def _jsonl(path):
                 yield d
 
 
-def _text(content):
+def text_of(content):
     """Text of a message content: a string or a list of {type: text, text} blocks; other blocks dropped."""
     if isinstance(content, str):
         return content
@@ -47,7 +50,7 @@ def _text(content):
     return ""
 
 
-def _session(client, sid, path, cwd, msgs, started=None, last=None, title=None):
+def session(client, sid, path, cwd, msgs, started=None, last=None, title=None):
     stamps = [t for t in (_iso(x) for x in [m[0] for m in msgs] + [started, last]) if t]
     first = REMINDER.sub("", next((x for _, r, x in msgs if r == "user" and REMINDER.sub("", x).strip()), "")).strip()
     label = (title or "").strip() or first
@@ -65,96 +68,15 @@ def _session(client, sid, path, cwd, msgs, started=None, last=None, title=None):
     }
 
 
-# Each parser returns the normalized session with messages = [(timestamp, "user"|"assistant", text)].
-
-def parse_claude(path):
-    msgs, sid, cwd, title = [], path.stem, None, None
-    for d in _jsonl(path):
-        t = d.get("type")
-        if t == "ai-title":
-            title = d.get("aiTitle") or title
-        if t not in ("user", "assistant") or d.get("isMeta") or d.get("isSidechain"):
-            continue
-        sid, cwd = d.get("sessionId", sid), cwd or d.get("cwd")
-        text = _text((d.get("message") or {}).get("content"))  # tool_result / tool_use / thinking blocks drop out
-        if text.strip():
-            msgs.append((d.get("timestamp"), t, text))
-    return _session("claude", sid, path, cwd, msgs, title=title)
-
-
-def parse_codex(path):
-    msgs, sid, cwd, started = [], None, None, None
-    for d in _jsonl(path):
-        p = d.get("payload") or {}
-        if d.get("type") == "session_meta":
-            sid, cwd, started = p.get("id"), p.get("cwd"), p.get("timestamp")
-        elif d.get("type") == "event_msg" and p.get("type") in ("user_message", "agent_message"):
-            msgs.append((d.get("timestamp"), "user" if p["type"] == "user_message" else "assistant", p.get("message", "")))
-    return _session("codex", sid or path.stem, path, cwd, msgs, started=started)
-
-
-def parse_gemini(path):
-    root = path.parent.parent / ".project_root"
-    cwd = root.read_text(encoding="utf-8").strip() if root.is_file() else None
-    meta, msgs = {}, {}
-    if path.suffix == ".json":  # pre-JSONL Gemini CLI: one JSON object with a messages array
-        data = json.loads(path.read_text(encoding="utf-8"))
-        records = [data] + data.get("messages", [])
-    else:
-        records = _jsonl(path)
-    for d in records:
-        if "sessionId" in d and "projectHash" in d:
-            meta.update(d)
-        elif "$set" in d:
-            meta.update(d["$set"])
-        elif "$rewindTo" in d:  # rewind drops that message and everything after it
-            ids = list(msgs)
-            if d["$rewindTo"] in ids:
-                for k in ids[ids.index(d["$rewindTo"]):]:
-                    del msgs[k]
-            else:
-                msgs.clear()
-        elif d.get("type") in ("user", "gemini") and "id" in d:
-            msgs[d["id"]] = (d.get("timestamp"), "user" if d["type"] == "user" else "assistant", _text(d.get("content")))
-    return _session("gemini", meta.get("sessionId", path.stem), path, cwd, list(msgs.values()),
-                    started=meta.get("startTime"), last=meta.get("lastUpdated"), title=meta.get("summary"))
-
-
-def parse_copilot(path):
-    ws = {}
-    yaml = path.parent / "workspace.yaml"
-    if yaml.is_file():  # flat "key: value" lines; no YAML parser in the stdlib
-        for line in yaml.read_text(encoding="utf-8").splitlines():
-            k, sep, v = line.partition(":")
-            if sep and not line.startswith(" "):
-                ws[k.strip()] = v.strip().strip("'\"")
-    msgs, cwd, started, sid = [], ws.get("cwd"), ws.get("created_at"), ws.get("id")
-    if path.is_file():
-        for d in _jsonl(path):
-            data = d.get("data") or {}
-            if d.get("type") == "session.start":
-                sid = sid or data.get("sessionId")
-                started = started or data.get("startTime")
-                cwd = cwd or (data.get("context") or {}).get("cwd")
-            elif d.get("type") in ("user.message", "assistant.message"):
-                msgs.append((d.get("timestamp"), d["type"].split(".")[0], data.get("content") or ""))
-    return _session("copilot", sid or path.parent.name, path, cwd, msgs, started=started, last=ws.get("updated_at"))
-
-
 def sources(home):
-    """(parser, transcript paths) per client."""
-    h = Path(home)
-    copilot = h / ".copilot" / "session-state"
-    return [
-        (parse_claude, (h / ".claude" / "projects").glob("*/*.jsonl")),
-        # shortcut: Codex compresses old rollouts to .jsonl.zst, which the stdlib cannot read; they are skipped
-        (parse_codex, (h / ".codex" / "sessions").glob("*/*/*/rollout-*.jsonl")),
-        (parse_gemini, [p for g in ("session-*.jsonl", "session-*.json")
-                        for p in (h / ".gemini" / "tmp").glob("*/chats/" + g)]),
-        # a session dir with workspace.yaml but no events.jsonl yet still lists (path = where events will be)
-        (parse_copilot, [d / "events.jsonl" for d in copilot.glob("*")
-                         if (d / "workspace.yaml").is_file() or (d / "events.jsonl").is_file()]),
-    ]
+    """(parser, transcript paths) per client, from the adapters in clients/<name>.py."""
+    out = []
+    for f in sorted(CLIENTS.glob("*.py")):
+        spec = importlib.util.spec_from_file_location(f"brain_client_{f.stem}", f)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        out.append((mod.parse, mod.transcripts(Path(home))))
+    return out
 
 
 def _mtime(p):
@@ -194,16 +116,18 @@ def collect(home, since_hours=None, cwd=None):
     return out
 
 
+def digest(s):
+    """A collected session as plain text: its user prompts and assistant replies."""
+    lines = [f"# {s['client']} {s['session_id']}  cwd={s['cwd']}  {s['started']} .. {s['last_active']}"]
+    for ts, role, text in s["messages"]:
+        text = REMINDER.sub("", text).strip()
+        if text:
+            lines.append(f"\n## {role} {ts or ''}\n{text}")
+    return "\n".join(lines) + "\n"
+
+
 def show(home, sid):
-    for s in collect(home):
-        if s["session_id"] == sid:
-            lines = [f"# {s['client']} {s['session_id']}  cwd={s['cwd']}  {s['started']} .. {s['last_active']}"]
-            for ts, role, text in s["messages"]:
-                text = REMINDER.sub("", text).strip()
-                if text:
-                    lines.append(f"\n## {role} {ts or ''}\n{text}")
-            return "\n".join(lines) + "\n"
-    return None
+    return next((digest(s) for s in collect(home) if s["session_id"] == sid), None)
 
 
 def main(argv=None):

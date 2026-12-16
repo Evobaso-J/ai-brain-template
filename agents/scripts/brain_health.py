@@ -40,9 +40,9 @@ def env_path(name, default):
     return Path(os.environ.get(name, str(default)))
 
 
-def run(cmd, cwd=None):
+def run(cmd, cwd=None, env=None):
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=env)
     except OSError as e:  # e.g. no bash at all
         return 127, str(e)
     return r.returncode, r.stdout
@@ -169,14 +169,15 @@ def check_cleanup(log, today):
 
 def check_symlinks(claude_dir, home):
     dangling = []
-    # every client the brain links into: global instructions files and skills dirs
-    candidates = [claude_dir / "CLAUDE.md", home / ".codex" / "AGENTS.md", home / ".gemini" / "GEMINI.md",
-                  home / ".copilot" / "copilot-instructions.md", home / ".config" / "opencode" / "AGENTS.md"]
-    dirs = [claude_dir / sub for sub in ("skills", "commands", "scripts", "hooks")] + [home / ".agents" / "skills"]
+    # every file and skills folder a client adapter links into (clients/<name>.sh), plus Claude's own dirs
+    _, out = run([bash(), str(SCRIPTS / "clients" / "client.sh"), "targets"], env={**os.environ, "HOME": str(home)})
+    targets = [Path(t) for t in out.splitlines() if t]
+    candidates = [t for t in targets if t.suffix == ".md"]
+    dirs = [t for t in targets if t.suffix != ".md"] + [claude_dir / sub for sub in ("skills", "commands", "scripts", "hooks")]
     for d in dirs:
         if d.is_dir():
             candidates += list(d.iterdir())
-    for p in candidates:
+    for p in dict.fromkeys(candidates):  # ~/.claude/skills can come from both lists
         if p.is_symlink() and not p.exists():
             dangling.append(str(p).replace(str(HOME), "~"))
     if dangling:
