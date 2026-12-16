@@ -36,11 +36,26 @@ about 15 minutes of conversation. Confirm the language.
 Skip if you are already running inside a clone of this repository (`INSTALL.md` and `SKILL.md` in
 the working directory).
 
+**Second computer?** If the owner already has a brain on GitHub ("install my brain from
+github.com/<user>/<name>"), log in to GitHub first (Phase 10, steps 2–3), then
+`gh repo clone <user>/<name> <path>`, set the identity below if missing, and jump to Phase 8.
+
 Ask where to put it; recommend `~/ai-brain`. Then:
 
 ```bash
 git clone https://github.com/Evobaso-J/ai-brain-template.git <path> && git -C <path> remote remove origin
 ```
+
+Git needs a name and an email to save versions, and someone who never used git has neither:
+without them every save fails silently. Check `git -C <path> config user.email`; if empty, ask the
+owner's name and set an identity for this folder only:
+
+```bash
+git -C <path> config user.name "<owner's name>"
+git -C <path> config user.email "brain@localhost"
+```
+
+Phase 10 replaces the placeholder email if the owner moves the brain to GitHub.
 
 Always local at this point, even if the owner has GitHub: the brain keeps full history through
 local commits, and Phase 10 offers the GitHub copy once the brain exists. Do not bring GitHub up
@@ -199,29 +214,48 @@ by hand with `gh repo create`). If it points to `Evobaso-J/ai-brain-template`, r
 
 Tell the owner, in at most 5 lines, then ask yes or no:
 
-> Your brain is versioned: every change is saved as a version, with its date. You can see what
-> changed and when, and undo any change, including one an agent got wrong.
-> A private copy on GitHub keeps that whole history safe off this computer and lets you browse
-> it from anywhere, even from a browser or your phone. It also gives you a backup if this computer
-> breaks, and the same brain on another computer. Free and private: only you can see it.
-> Want to set it up? About 10 minutes.
+> Your brain is versioned: every change is saved as a version, with its date. Ask me "what
+> changed this week?" or "put X back as it was yesterday", even to undo a mistake an agent made.
+> GitHub is a website that keeps copies of files. A private copy there keeps that whole history
+> safe off this computer and lets you browse it from anywhere, even from your phone. It is also a
+> backup if this computer breaks, and the same brain on another computer. Free and private: only
+> you can see it. Want to set it up? 10–20 minutes, depending on whether you already have an account.
 
 A no ends the install: tell them they can ask "set up GitHub for my brain" any time, and this
 phase runs again. On a yes, go step by step and wait for the owner after each one.
 
 1. **Account.** Ask whether they have a GitHub account.
    - Yes → step 2.
-   - No → send them to https://github.com/signup: email, password, username, then the code GitHub
-     emails them. They do this in the browser, you cannot do it for them, and you never ask for
-     their password. Wait until they say it is done.
-2. **GitHub CLI.** `gh --version`. If missing: macOS `brew install gh` (no Homebrew: the installer
-   from https://cli.github.com); Linux, the instructions on https://cli.github.com for their
-   distribution; Windows `winget install --id GitHub.cli`.
-3. **Log in.** `gh auth status`. If not logged in, the owner runs `gh auth login --web
-   --git-protocol https` in their own terminal (in Claude Code: type
-   `! gh auth login --web --git-protocol https`). It prints a one-time code and opens the browser,
-   where they paste the code and approve. Then `gh auth setup-git`, so the background sync can push.
-4. **Create the repository and push.** Ask the name; recommend `ai-brain`. Then, inside the brain:
+   - No → send them to https://github.com/signup: email, password, username, a short puzzle, then
+     the code GitHub emails them. If asked for a plan, choose **Free**; skip the questionnaire.
+     Tell them the username is public, the brain is not. They do this in the browser, you cannot do
+     it for them, and you never ask for their password. Wait until they say it is done.
+   - Warn them in one line: GitHub may later email them to turn on two-step verification. They
+     should do it, with an authenticator app on the phone, or the account gets locked.
+2. **GitHub CLI.** You run this, not the owner: `gh --version`. If missing: macOS with Homebrew
+   `brew install gh`; macOS without Homebrew, send them to https://cli.github.com, button
+   "Download for macOS", then double-click the downloaded file and follow it (do not install
+   Homebrew for this: it asks for the computer's password). Linux: the instructions on
+   https://cli.github.com for their distribution. Windows: `winget install --id GitHub.cli`.
+3. **Log in.** `gh auth status`. If not logged in, the owner runs one command themselves, because
+   it asks questions only they can answer:
+   ```bash
+   gh auth login --hostname github.com --git-protocol https --web --clipboard
+   ```
+   - In Claude Code: they type `!` followed by the command in the chat box.
+   - Elsewhere, guide them: on macOS press Cmd+Space, type "Terminal", Enter; paste the command,
+     Enter. On Windows: Start, "Terminal".
+   - What they will see: a yes/no question (press Enter), then a code already copied for them and
+     "Press Enter to open github.com in your browser" (press Enter). In the browser: sign in, paste
+     the code, click **Continue**, then **Authorize GitHub CLI**. Back in the terminal it says
+     "Logged in as <username>".
+   Then you run `gh auth status` to confirm, and `gh auth setup-git`, so the background sync can push.
+4. **Create the repository and push.** Ask the name; recommend `ai-brain`. First give the brain
+   GitHub's private email, so the owner's real address never appears in the history:
+   ```bash
+   git config user.email "$(gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"')"
+   ```
+   Then, inside the brain:
    ```bash
    gh repo create <name> --private --source . --remote origin --push
    ```
@@ -229,6 +263,6 @@ phase runs again. On a yes, go step by step and wait for the owner after each on
 5. **Sync.** Nothing to install: the background job sees the new `origin` and from now on pushes
    after every save. Check it: `git status -sb` shows `main...origin/main` with nothing ahead.
    On macOS `python3 agents/scripts/brain_health.py` reports no unpushed commits.
-6. Give them the link (`gh repo view --json url -q .url`) and one line on the second computer:
-   clone their repo and ask the agent there to "run setup.sh in my brain".
+6. Give them the link (`gh repo view --json url -q .url`) and one line on the second computer: open
+   the agent there and say "install my brain from <link>" (Phase 2 handles it).
 
