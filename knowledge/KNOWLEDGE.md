@@ -21,7 +21,8 @@ Personal knowledge base: bookmarks, learning tracks, research notes, and quick c
 
 ## Categories
 
-Use one primary category per bookmark:
+Use one primary category per bookmark. These are examples for software work: `INSTALL.md`
+replaces them with the owner's own field (e.g. `spatial-analysis`, `crm-automation`).
 
 - `ai-agents` — LLM tooling, agents, context engineering
 - `architecture` — system design, patterns, distributed systems

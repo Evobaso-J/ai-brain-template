@@ -1,7 +1,7 @@
 # Relationship tier definitions
 
 inner:
-  description: "Close collaborators, trusted mentors, friends in tech"
+  description: "Close collaborators, trusted mentors, friends in your field"
   touchpoint: "weekly"
   members: []   # contact names for reference
 

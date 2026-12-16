@@ -15,7 +15,7 @@ next step is. Sessions are not resumed: what matters ends up in the file.
 Modes: interactive (default) and `--auto` (the 18:00 launchd job, `agents/scripts/eod_snapshot.sh`;
 no questions).
 
-**Paths:** every relative path in this skill (`operations/…`, `agents/…`, `engineering/…`,
+**Paths:** every relative path in this skill (`operations/…`, `agents/…`, `work/…`,
 `AGENTS.md`) is under the brain root (`$BRAIN_DIR`, e.g. `~/ai-brain/`), whatever cwd the session
 started in. Inside another repo, `AGENTS.md` is a different file.
 
@@ -57,13 +57,16 @@ every tracker step degrades to sessions + git + `gh`.
    4. **Work repo** (a worktree or a repo other than your hub directories and the brain):
       group by `git -C <cwd> rev-parse --show-toplevel`, so subfolders merge. Slug from the repo
       or branch name.
-   5. **Hub** (a multi-repo parent directory, the brain itself): one session = one stream, slug
+   5. **Hub** (a multi-repo parent directory, the brain itself, or any folder that is not a git
+      repo, e.g. a client folder in Documents): one session = one stream, slug
       from the session title. Two sessions with the same title (e.g. after `/rename`) are the
       same stream.
 
    The stream's `cwd` is the repo toplevel, not the subfolder.
 2. For each stream, first `[ -d "<cwd>" ]`. If the folder is gone (worktree removed): no git,
-   "worktree missing" in Watch out, and the stream gets marked `→ archive` (Step 3). Otherwise:
+   "worktree missing" in Watch out, and the stream gets marked `→ archive` (Step 3). If `<cwd>`
+   is not a git repo (`git -C "<cwd>" rev-parse` fails), skip this step and step 3: the facts
+   come from the sessions and the tracker only. Otherwise:
    ```bash
    git -C "<cwd>" branch --show-current
    git -C "<cwd>" status --porcelain | wc -l

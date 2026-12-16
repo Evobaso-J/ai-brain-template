@@ -5,7 +5,7 @@
 
 ## Core Voice Profile
 
-**One-line summary:** <!-- e.g. "Direct, opinionated, builder-first engineer who explains things clearly" -->
+**One-line summary:** <!-- e.g. "Direct, practical, explains things clearly without jargon" -->
 
 **Personality dimensions (1–10):**
 

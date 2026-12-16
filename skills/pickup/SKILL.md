@@ -186,7 +186,7 @@ what matters most.
 The recap prompt, always this one, with `<file>` = absolute path of the stream file:
 
 ```
-Read <file>: it is the only source of past context (decisions, open threads, watch-outs). Then verify the real state: git status, commits vs origin/main, PR (gh pr view), tracker issue if any (status, description, project).
+Read <file>: it is the only source of past context (decisions, open threads, watch-outs). Then verify the real state: if the folder is a git repo, git status, commits vs origin/main, PR (gh pr view); tracker issue if any (status, description, project).
 Answer ONLY with these sections, in this order, nothing before or after. At most 15 lines in total: fragments, no filler sentences, no repetition across sections.
 
 ## 📌 Task

@@ -96,6 +96,8 @@ install_plist "com.ai-brain.eod" "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
 </plist>"
 
 # Friday 09:00 cleanup of worktrees whose PR is merged/closed. Deterministic, no claude.
+# Engineering pack only: the script exists once packs/engineering is installed.
+if [ -f "$SCRIPTS/worktree_cleanup.sh" ]; then
 WT_LOG="$SCRIPTS/worktree_cleanup.log"
 chmod +x "$SCRIPTS/worktree_cleanup.sh"
 install_plist "com.ai-brain.worktree-cleanup" "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
@@ -124,6 +126,7 @@ install_plist "com.ai-brain.worktree-cleanup" "<?xml version=\"1.0\" encoding=\"
   <string>$WT_LOG</string>
 </dict>
 </plist>"
+fi
 
 # Weekday 10:00 health check: covers last evening's eod and the night's sync.
 # Notifies only when a check fails (agents/scripts/brain_health.py).
@@ -169,8 +172,10 @@ echo "Log:   $LOG"
 echo "Agent: eod (/eod --auto -> operations/streams, Mon-Fri 18:00)"
 echo "Log:   $EOD_LOG"
 echo "       safety net for the days /eod was not run by hand; /pickup reads what it writes"
-echo "Agent: worktree-cleanup (remove worktrees with merged/closed PR, Fri 09:00)"
-echo "Log:   $WT_LOG"
-echo "       dry run by hand: bash agents/scripts/worktree_cleanup.sh --dry-run"
+if [ -f "$SCRIPTS/worktree_cleanup.sh" ]; then
+  echo "Agent: worktree-cleanup (remove worktrees with merged/closed PR, Fri 09:00)"
+  echo "Log:   $WT_LOG"
+  echo "       dry run by hand: bash agents/scripts/worktree_cleanup.sh --dry-run"
+fi
 echo "Agent: health (brain health check, notifies on failure, Mon-Fri 10:00)"
 echo "Log:   $HEALTH_LOG"

@@ -18,8 +18,8 @@
 
 > 
 
-## Technical (engineering-focused)
-<!-- e.g. for README author sections, OSS project profiles -->
+## Specialist (field-focused)
+<!-- e.g. for a professional community profile, a portfolio, an OSS project -->
 
 > 
 

@@ -17,7 +17,7 @@ Read content/ideas.jsonl → filter by title keyword
 If it exists, update its status. If not, append a new entry:
 
 ```json
-{"id": "idea_20260401_090000", "title": "Why append-only logs beat mutable state for audit trails", "format": "thread", "pillar": "architecture", "status": "raw", "priority": "P1", "source": "engineering/projects", "notes": "Learned this building X — concrete examples", "created": "2026-04-01", "updated": "2026-04-01"}
+{"id": "idea_20260401_090000", "title": "Why append-only logs beat mutable state for audit trails", "format": "thread", "pillar": "architecture", "status": "raw", "priority": "P1", "source": "work/projects", "notes": "Learned this building X — concrete examples", "created": "2026-04-01", "updated": "2026-04-01"}
 ```
 
 ## Step 2: Research support

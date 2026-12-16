@@ -2,7 +2,7 @@
 """
 Weekly Review Generator
 
-Reads data from operations/, content/, network/, and engineering/ modules
+Reads data from operations/, content/, network/, and work/ modules
 and generates a structured weekly review summary.
 
 Usage: python agents/scripts/weekly_review.py
@@ -67,12 +67,12 @@ def main():
         print()
 
     # Active projects
-    projects = load_jsonl(os.path.join(BRAIN_ROOT, "engineering/projects.jsonl"))
+    projects = load_jsonl(os.path.join(BRAIN_ROOT, "work/projects.jsonl"))
     active = [p for p in projects if p.get("status") == "active"]
     if active:
         print("## Active Projects\n")
         for p in active:
-            print(f"- {p['name']} ({', '.join(p.get('stack', []))}): {p.get('notes', '')[:80]}")
+            print(f"- {p['name']} ({', '.join(p.get('tools', []))}): {p.get('notes', '')[:80]}")
         print()
 
     print("=== End of Review ===\n")

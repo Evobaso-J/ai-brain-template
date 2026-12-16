@@ -27,7 +27,7 @@ Developer relationship management: contacts, interactions, and relationship tier
 
 | Circle | Description | Touchpoint |
 |--------|-------------|------------|
-| `inner` | Close collaborators, friends in tech, trusted mentors | Weekly |
+| `inner` | Close collaborators, friends in your field, trusted mentors | Weekly |
 | `active` | Current project partners, active collaborators | Monthly |
 | `network` | Industry connections, periodic contacts | Quarterly |
 | `dormant` | Historical connections worth reactivating | As needed |

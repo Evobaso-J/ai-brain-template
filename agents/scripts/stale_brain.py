@@ -11,7 +11,7 @@ world may no longer agree with:
   TTL          `checked_at` (or `updated`, or `created`) older than the store's window
   DEAD PATH    an absolute path in the entry that does not exist on this machine
   PR STATE     a GitHub PR referenced by the entry is merged or closed
-  IDLE REPO    a project marked active whose repo has no commits inside the window
+  IDLE REPO    a project marked active whose git folder (`location`) has no commits inside the window
   STARVED      a store so empty that its capture path is evidently not being used
 
 Issue-tracker keys (e.g. Linear) are printed as WHO KNOWS — a script has no tracker credentials,
@@ -41,12 +41,12 @@ TODAY = date.today()
 # Per-store re-check window, in days. None = the store is a permanent log and never goes
 # stale on its own (bookmarks, published posts, ADRs, interactions).
 POLICY = {
-    "engineering/projects.jsonl": 30,
-    "engineering/ideas.jsonl": 90,
-    "engineering/stack.jsonl": 180,
-    "engineering/playbooks.jsonl": 180,
-    "engineering/decisions.jsonl": None,
-    "engineering/reviews.jsonl": None,
+    "work/projects.jsonl": 30,
+    "work/ideas.jsonl": 90,
+    "work/tools.jsonl": 180,
+    "work/playbooks.jsonl": 180,
+    "work/decisions.jsonl": None,
+    "work/reviews.jsonl": None,  # engineering pack
     "knowledge/bookmarks.jsonl": None,
     "network/contacts.jsonl": 90,
     "network/interactions.jsonl": None,
@@ -61,7 +61,7 @@ STARVED = {
     "network/contacts.jsonl": 5,
     "network/interactions.jsonl": 5,
     "operations/decisions.jsonl": 1,
-    "engineering/playbooks.jsonl": 5,
+    "work/playbooks.jsonl": 5,
 }
 
 STREAMS_TTL = 3      # operations/streams/*.md — matches the warning /pickup already prints
@@ -184,7 +184,7 @@ def scan_jsonl(rel: str, ttl: int | None, use_net: bool) -> None:
             if days is not None and days > PENDING_OUTCOME_TTL:
                 add("TTL", rel, label, f"outcome still pending after {days}d")
 
-        repo = d.get("repo") or ""
+        repo = d.get("location") or d.get("repo") or ""
         if d.get("status") == "active" and repo.startswith("/") and os.path.isdir(repo):
             try:
                 out = subprocess.run(

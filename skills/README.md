@@ -14,10 +14,9 @@ Generic workflow skills that ship with the template. Edit or delete them freely.
 | `pickup` | Morning: reads the streams saved by `/eod` and reopens each one in its working directory with a recap |
 | `debate` | Weighs competing opinions: one advocate per opinion, rebuttals, an independent judge, a verdict artifact |
 | `unslop` | Cuts AI tells from any writing |
-| `pr-split` | Splits an oversized PR into a stack of small atomic PRs with correct base refs |
-| `pr-review-fix` | Bounded review-fix loop on an open PR: blocking comments only, one re-review, then stop |
 
-`pr-split` and `pr-review-fix` run the browser round described in [`references/browser-check.md`](../references/browser-check.md).
+Role-specific skills ship in packs, not here: `/pr-split` and `/pr-review-fix` come with the
+engineering pack ([`packs/README.md`](../packs/README.md)).
 
 ## How sync works
 
