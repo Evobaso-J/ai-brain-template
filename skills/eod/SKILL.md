@@ -24,7 +24,8 @@ no questions).
 **`--auto` works from prepared facts, never from commands.** The job runs
 `agents/scripts/eod_context.py` first and puts its output in the prompt: the existing streams, the
 session list, git and PR facts per repo (with the open PRs' latest reviews and comments), the
-stale-brain check and the session digests. Use those sections wherever a step below says to run
+stale-brain check and the session digests (the end of each session, at most 12 KB each, the
+newest sessions first: where a step below says 40 KB, `--auto` has what fits). Use those sections wherever a step below says to run
 `sessions.py`, `git`, `gh` or `stale_brain.py`, and run no shell command: some clients cannot,
 and the result must be the same with every client. What the facts do not cover (the tracker, if
 your client has it as a tool) you may still look up. The only other differences in `--auto` are in
@@ -49,7 +50,7 @@ every tracker step degrades to sessions + git + `gh`.
 1. Today's sessions, of every client, newest first (`--since` is in hours: use the hours since
    midnight, or more to cover a session that crossed it):
    ```bash
-   python3 "$BRAIN_DIR/agents/scripts/sessions.py" --since 24 --json
+   python3 "$BRAIN_DIR/agents/scripts/sessions.py" --since 24 --json   # `python` on Windows
    ```
    One object per session: `client`, `session_id`, `cwd` (where it started), `started`,
    `last_active`, `title` (the client's title if it keeps one, else the first prompt),

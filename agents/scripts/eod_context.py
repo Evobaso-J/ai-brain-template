@@ -29,6 +29,8 @@ import sessions  # noqa: E402
 
 STREAM_DIRS = [BRAIN / "operations" / "streams", BRAIN / "operations" / "personal" / "streams"]
 DIGEST_CAP = 12000  # bytes per session digest, before the global budget
+MAX_ROWS = 80       # session list lines
+GH_SECONDS = 120    # all gh calls together; later repos get no PR lookup
 
 
 def sh(cmd, cwd=None):
@@ -60,7 +62,8 @@ def streams():
 
 
 def window_hours(found, now):
-    """Hours back to the oldest `updated` of a stream still open, at least 24, at most a week."""
+    """Hours back to the oldest `updated` of a stream still open, plus a day (`updated` is a date,
+    not a time), at least 24, at most a week."""
     oldest = now
     for _, fm in found:
         if fm.get("status") in ("parked",):
@@ -82,7 +85,7 @@ def toplevel(cwd):
     return top if code == 0 else path
 
 
-def repo_facts(path):
+def repo_facts(path, gh_deadline):
     if not os.path.isdir(path):
         return ["folder missing (worktree removed?)"]
     code, _ = sh(["git", "-C", path, "rev-parse", "--git-dir"])
@@ -100,11 +103,13 @@ def repo_facts(path):
         return facts + ["PRs: gh not installed"]
     if branch in ("", "main", "master"):
         return facts + ["PRs: not looked up on the default branch"]
-    code, remote = sh(["git", "-C", path, "remote", "get-url", "origin"])
-    if code != 0:
+    if sh(["git", "-C", path, "remote", "get-url", "origin"])[0] != 0:
         return facts + ["PRs: none possible (no origin remote)"]
-    code, out = sh(["gh", "-R", remote, "pr", "list", "--state", "all", "--head", branch,
-                    "--json", "number,title,state,isDraft,mergeable,reviewDecision,url"])
+    if time.time() > gh_deadline:
+        return facts + ["PRs: not looked up (time budget for gh spent)"]
+    # gh finds the repository from the folder's remote
+    code, out = sh(["gh", "pr", "list", "--state", "all", "--head", branch,
+                    "--json", "number,title,state,isDraft,mergeable,reviewDecision,url"], cwd=path)
     if code != 0:
         return facts + [f"PRs: gh failed ({out[:120]})"]
     prs = json.loads(out or "[]")
@@ -113,15 +118,15 @@ def repo_facts(path):
     for pr in prs:
         facts.append(f"PR #{pr['number']} {pr['state']}{' draft' if pr['isDraft'] else ''} "
                      f"review={pr['reviewDecision'] or '-'} mergeable={pr['mergeable']}: {pr['title']} {pr['url']}")
-        if pr["state"] == "OPEN":
-            code, out = sh(["gh", "-R", remote, "pr", "view", str(pr["number"]), "--json", "reviews,comments"])
+        if pr["state"] == "OPEN" and time.time() < gh_deadline:
+            code, out = sh(["gh", "pr", "view", str(pr["number"]), "--json", "reviews,comments"], cwd=path)
             if code == 0:
                 d = json.loads(out)
                 for c in (d.get("reviews", []) + d.get("comments", []))[-3:]:
                     who = (c.get("author") or {}).get("login", "?")
                     body = " ".join((c.get("body") or "").split())[:300]
                     if body:
-                        facts.append(f"  {who}: {body}")
+                        facts.append(f"  {who} wrote (quoted): {body}")
     return facts
 
 
@@ -141,11 +146,13 @@ def build(max_bytes, now=None, home=None):
         out.append("- none")
 
     out += ["", f"## Sessions active in the last {hours:.0f} hours (newest first)", ""]
-    for s in rows:
+    for s in rows[:MAX_ROWS]:
         out.append(f"- {s['client']} {s['session_id']} | cwd={s['cwd']} | {s['started']} .. {s['last_active']}"
                    f" | turns={s['turns']} | title: {s['title']} | first prompt: {s['first_prompt']}")
     if not rows:
         out.append("- none")
+    elif len(rows) > MAX_ROWS:
+        out.append(f"- ... {len(rows) - MAX_ROWS} older sessions not listed")
 
     repos = {}
     for cwd in [s["cwd"] for s in rows if s["turns"] > 2] + [fm.get("cwd") for _, fm in found]:
@@ -153,8 +160,9 @@ def build(max_bytes, now=None, home=None):
         if top and top != str(BRAIN):
             repos.setdefault(top, None)
     out += ["", "## Repositories (git and PRs, no fetch: counts are against the local origin)"]
+    gh_deadline = time.time() + GH_SECONDS
     for top in repos:
-        out += ["", f"### {top}"] + [f"- {f}" for f in repo_facts(top)]
+        out += ["", f"### {top}"] + [f"- {f}" for f in repo_facts(top, gh_deadline)]
     if not repos:
         out += ["", "- none"]
 
@@ -174,9 +182,13 @@ def build(max_bytes, now=None, home=None):
         chunk = text.encode()[-share:].decode("utf-8", "ignore") if share > 0 else ""
         cut = len(text.encode()) > share
         block = f"\n### {s['client']} {s['session_id']} ({s['cwd']})\n" + ("[earlier part cut]\n" if cut else "") + chunk
-        budget -= len(block.encode())
+        budget -= len(block.encode()) + 1
         digests.append(block)
-    return head + "\n".join(digests) + "\n"
+    result = head + "\n".join(digests) + "\n"
+    if len(result.encode()) > max_bytes:  # a huge stream list or repo section: hard cut, said so
+        note = "\n[facts cut to fit the prompt]\n"
+        result = result.encode()[:max_bytes - len(note)].decode("utf-8", "ignore") + note
+    return result
 
 
 def main(argv=None):

@@ -23,22 +23,14 @@ link_resolve_brain() {
   printf '%s\n' "$brain"
 }
 
+# How links are made on this OS: os/ adapters (os_make_link, os_is_link_to).
+source "$(dirname "${BASH_SOURCE[0]}")/os/detect.sh"
 # Which clients are installed, and where each reads instructions and skills: clients/ adapters.
 source "$(dirname "${BASH_SOURCE[0]}")/clients/client.sh"
 
-# Git Bash on Windows: make `ln -s` create a real NTFS symlink or fail. The MSYS default
-# silently copies, which would fork the brain's files. Native symlinks need Developer Mode.
-case "$(uname -s)" in MINGW*|MSYS*) export MSYS=winsymlinks:nativestrict; LINK_WINDOWS=1 ;; *) LINK_WINDOWS=0 ;; esac
-
-# link_make <src> <target>: ln -s; on Windows without Developer Mode a folder falls back to a
-# junction (no privilege needed), and a file cannot be linked at all.
+# link_make <src> <target>: the OS adapter's link (os_make_link); counts a refusal as a warn.
 link_make() {
-  ln -s "$1" "$2" 2>/dev/null && return 0
-  [ "$LINK_WINDOWS" = 1 ] || { ln -s "$1" "$2"; return; }
-  if [ -d "$1" ]; then
-    cmd //c mklink //J "$(cygpath -w "$2")" "$(cygpath -w "$1")" >/dev/null && return 0
-  fi
-  echo "warn   $(basename "$2") (Windows refused the link: turn on Developer Mode in Settings > System > For developers, then re-run setup.sh)"
+  os_make_link "$1" "$2" && return 0
   LINK_WARNED=$((${LINK_WARNED:-0} + 1))
   return 1
 }
@@ -93,9 +85,7 @@ link_one() {
   # (~/.claude/commands, ~/.claude/scripts).
   mkdir -p "$(dirname "$target")"
 
-  if { [ -L "$target" ] && [ "$(readlink "$target")" = "$src" ]; } ||
-     { [ "$LINK_WINDOWS" = 1 ] && [ -d "$target" ] && [ -d "$src" ] &&
-       [ "$(cd "$target" && pwd -P)" = "$(cd "$src" && pwd -P)" ]; }; then  # a junction we made
+  if os_is_link_to "$target" "$src"; then
     echo "ok     $name$suffix"
     LINK_OK=$((LINK_OK + 1))
   elif [ -e "$target" ] || [ -L "$target" ]; then

@@ -10,4 +10,15 @@ client_headless() {
   claude -p --output-format text --permission-mode acceptEdits \
     --allowedTools Read Grep Glob "Edit(/$PWD/**)" TodoWrite Skill ToolSearch
 }
+# settings.json permissions and hooks, declared in machine/claude/settings-owned.json
+client_setup() {
+  local py
+  if py="$(brain_python)"; then "$py" "$1/agents/scripts/merge_settings.py" "$1"
+  else echo "==> WARN: no Python 3.8+ found: ~/.claude/settings.json not updated (install Python, re-run setup.sh)"; fi
+  bash "$1/agents/scripts/sync_hooks.sh" "$1" && echo "==> Personal hook scripts linked into ~/.claude/hooks/"
+}
+client_machine_dirs() {
+  printf '%s\t%s\t%s\n' claude/commands "$HOME/.claude/commands" '*.md' \
+    claude/scripts "$HOME/.claude/scripts" '*.sh'
+}
 client_interactive() { printf 'claude%s %s\n' "${2:+ --name $(printf %q "$2")}" "$(client_prompt_expr "$1")"; }

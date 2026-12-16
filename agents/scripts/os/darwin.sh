@@ -109,10 +109,12 @@ _darwin_has_iterm() { [ -d /Applications/iTerm.app ] || [ -d "$HOME/Applications
 
 # iTerm: a new tab in the current window (fallback: a new window), command typed once the shell
 # is at its prompt (typed earlier, the line editor eats it). Terminal.app otherwise.
+os_apply_defaults() { bash "$1"; }
+
 os_open_terminal() {
-  local cwd="$1" cmd q
-  printf -v cmd 'cd %q && %s' "$cwd" "$2"
-  q="${cmd//\\/\\\\}"; q="${q//\"/\\\"}"
+  local q
+  # typed into the interactive shell of the new tab, which stays open by itself
+  q="${1//\\/\\\\}"; q="${q//\"/\\\"}"
   if _darwin_has_iterm; then
     osascript <<OSA
 tell application "iTerm"

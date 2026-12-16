@@ -25,4 +25,4 @@ script="$(mktemp "${TMPDIR:-/tmp}/brain-session.XXXXXX")"
 printf 'rm -f "$0"\n%s\n' "$run" >"$script"
 
 source "$(dirname "$0")/os/detect.sh"
-os_open_terminal "$cwd" "bash $(printf %q "$script")"
+os_open_terminal "cd $(printf %q "$cwd") && bash $(printf %q "$script")"

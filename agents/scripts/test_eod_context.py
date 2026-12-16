@@ -27,9 +27,15 @@ class EodContext(unittest.TestCase):
         for title in ("## Existing streams", "## Sessions active", "## Repositories", "## Stale-brain check",
                       "## Session digests"):
             self.assertIn(title, out)
-        self.assertLessEqual(len(out.encode()), 31_000)  # the budget holds, give or take a header
+        self.assertLessEqual(len(out.encode()), 30_000)
         self.assertIn("[earlier part cut]", out)
         self.assertIn("not a git repo", out)  # the session cwd is a plain folder
+
+    def test_hard_cap(self):
+        with tempfile.TemporaryDirectory() as home:
+            for n in range(3):
+                claude_session(home, f"s{n}", home, turns=4, size=100)
+            self.assertLessEqual(len(eod_context.build(1_000, home=home).encode()), 1_000)
 
     def test_window_covers_oldest_open_stream(self):
         now = time.time()

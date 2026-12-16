@@ -95,6 +95,11 @@ def _iso(ts):
         return None
 
 
+def _within(path, root):
+    path, root = os.path.realpath(path), os.path.realpath(root)
+    return path == root or path.startswith(root.rstrip(os.sep) + os.sep)
+
+
 def collect(home, since_hours=None, cwd=None):
     cutoff = time.time() - since_hours * 3600 if since_hours else 0
     out = []
@@ -105,11 +110,11 @@ def collect(home, since_hours=None, cwd=None):
                 continue
             try:
                 s = parse(p)
-            except (OSError, ValueError) as e:
-                print(f"sessions: skipped {p}: {e}", file=sys.stderr)
+            except Exception as e:  # one malformed transcript must not hide the others
+                print(f"sessions: skipped {p}: {type(e).__name__}: {e}", file=sys.stderr)
                 continue
             s["last_active"] = s["last_active"] or datetime.fromtimestamp(mtime, timezone.utc).isoformat(timespec="seconds")
-            if cwd and not (s["cwd"] and os.path.realpath(s["cwd"]).startswith(os.path.realpath(cwd))):
+            if cwd and not (s["cwd"] and _within(s["cwd"], cwd)):
                 continue
             out.append(s)
     out.sort(key=lambda s: s["last_active"], reverse=True)

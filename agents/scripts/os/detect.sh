@@ -16,11 +16,19 @@
 #   os_jobs_status             one line per installed job: NAME LOADED(yes|no) LAST_EXIT(n|-) RUNNING(yes|no)
 #   os_notify TITLE MSG SUB    desktop notification; silent no-op where there is none
 #   os_vscode_dir              VS Code user settings directory
-#   os_open_terminal CWD CMD   run shell command CMD in CWD in a new terminal tab or window, which
-#                              stays open on a shell after CMD exits; returns 1 when there is no terminal.
-#                              Keep CMD simple (e.g. `bash SCRIPT`): Windows re-parses quotes in it.
-# Adding an OS = one new file here with these seven functions.
+#   os_open_terminal LINE      run shell line LINE (the caller puts the `cd` in it) in a new terminal
+#                              tab or window, which stays open on a shell after LINE exits; returns 1
+#                              when there is no terminal. Keep LINE simple: Windows re-parses quotes.
+# Defaults below, which an adapter may replace:
+#   os_make_link SRC TARGET    symlink TARGET -> SRC; on failure print a "warn" line, return 1
+#   os_is_link_to TARGET SRC   TARGET is a link we made to SRC
+#   os_apply_defaults SCRIPT   run machine/macos/defaults.sh where it applies (default: warn, skip)
+# Adding an OS = one new file here with the seven functions above.
 # Shared helper, not per OS: brain_python prints the Python interpreter to use.
+
+os_make_link() { ln -s "$1" "$2" 2>/dev/null && return 0; echo "warn   $(basename "$2") (ln -s failed)"; return 1; }
+os_is_link_to() { [ -L "$1" ] && [ "$(readlink "$1")" = "$2" ]; }
+os_apply_defaults() { echo "==> WARN: --macos-defaults ignored (not macOS)"; }
 
 case "$(uname -s)" in
   Darwin) BRAIN_OS=darwin ;;
@@ -36,7 +44,7 @@ if [ "$BRAIN_OS" = unsupported ]; then
   os_jobs_status()  { :; }
   os_notify()       { :; }
   os_vscode_dir()   { :; }
-  os_open_terminal() { echo "no terminal support on $(uname -s): run it by hand: cd $1 && $2" >&2; return 1; }
+  os_open_terminal() { echo "no terminal support on $(uname -s): run it by hand: $1" >&2; return 1; }
 else
   # shellcheck source=/dev/null
   source "$(dirname "${BASH_SOURCE[0]}")/$BRAIN_OS.sh"

@@ -5,7 +5,6 @@ CLIENT_BIN=gemini
 CLIENT_DIR="$HOME/.gemini"
 CLIENT_HEADLESS=1
 client_instructions() { echo "$HOME/.gemini/GEMINI.md"; echo "$HOME/.gemini/config/GEMINI.md"; }
-client_skills_dir() { echo "$HOME/.agents/skills"; }
 # auto_edit: edits files, runs no shell command. -p is appended to stdin, which carries the prompt.
 # --skip-trust: a folder never opened interactively is untrusted and headless runs stop on it.
 client_headless() {

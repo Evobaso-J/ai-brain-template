@@ -47,13 +47,16 @@ managed_source() {
     "$HOME/.zprofile")  echo "$MACHINE/dotfiles/zprofile" ;;
     "$HOME/.bashrc")    echo "$MACHINE/dotfiles/bashrc" ;;
     "$HOME/.gitconfig") echo "$MACHINE/dotfiles/gitconfig" ;;
-    "$HOME/.claude/commands/"*.md)
-      echo "$MACHINE/claude/commands/$(basename "$1")" ;;
-    "$HOME/.claude/scripts/"*.sh)
-      echo "$MACHINE/claude/scripts/$(basename "$1")" ;;
-    *) # a global instructions file of any client adapter
-       bash "$(dirname "${BASH_SOURCE[0]}")/clients/client.sh" targets | grep -qxF "$1" \
-         && echo "$MACHINE/claude/CLAUDE.md" || echo "" ;;
+    *) # a global instructions file, or a file in a per-file dir, of a client adapter
+       local c sub dir glob
+       for c in $BRAIN_CLIENTS; do
+         client_call "$c" client_instructions | grep -qxF "$1" && { echo "$MACHINE/claude/CLAUDE.md"; return; }
+         while IFS=$'\t' read -r sub dir glob; do
+           # shellcheck disable=SC2053  # glob match on purpose
+           [[ "$1" == "$dir/"$glob ]] && { echo "$MACHINE/$sub/$(basename "$1")"; return; }
+         done < <(client_call "$c" client_machine_dirs)
+       done
+       echo "" ;;
   esac
 }
 
@@ -118,15 +121,15 @@ done
 # everywhere. A client that is not installed gets nothing (no stray config dirs).
 GLOBAL_MD="$MACHINE/claude/CLAUDE.md"
 # The files come from each client's adapter (clients/<name>.sh, client_instructions).
-while IFS=' ' read -r c target; do
+# tab-separated: HOME may contain spaces (C:\Users\John Smith)
+while IFS=$'\t' read -r c target; do
   link_one "$GLOBAL_MD" "$target" "($c)"
-done < <(for c in $(clients_present); do client_call "$c" client_instructions | sed "s|^|$c |"; done | awk '!seen[$2]++')
+done < <(for c in $(clients_present); do client_call "$c" client_instructions | sed "s|^|$c$(printf '\t')|"; done | awk -F'\t' '!seen[$2]++')
 
-# --- Claude Code commands and scripts ---------------------------------------
-if client_present claude; then
-  link_dir_files "$MACHINE/claude/commands" "$HOME/.claude/commands" --glob '*.md'
-  link_dir_files "$MACHINE/claude/scripts"  "$HOME/.claude/scripts"  --glob '*.sh'
-fi
+# --- per-file dirs of each client (Claude: commands, scripts) -----------------
+while IFS=$'\t' read -r sub dir glob; do
+  link_dir_files "$MACHINE/$sub" "$dir" --glob "$glob"
+done < <(for c in $(clients_present); do client_call "$c" client_machine_dirs; done)
 
 # --- VS Code: copy, do not link ---------------------------------------------
 source "$(dirname "${BASH_SOURCE[0]}")/os/detect.sh"
