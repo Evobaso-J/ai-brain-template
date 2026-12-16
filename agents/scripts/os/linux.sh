@@ -4,7 +4,7 @@
 # shortcut: calendar jobs (eod, health, cleanup) are not scheduled on Linux yet, only the
 # always-on watcher; add systemd timers here when Linux reaches parity.
 
-_LINUX_UNITS="${BH_AGENTS_DIR:-$HOME/.config/systemd/user}"
+_LINUX_UNITS="${BH_SELFTEST_JOBS_DIR:-$HOME/.config/systemd/user}"
 
 os_install_deps() {
   if command -v inotifywait >/dev/null 2>&1; then
@@ -44,7 +44,7 @@ StandardError=append:$log
 WantedBy=default.target
 UNIT
   systemctl --user daemon-reload
-  systemctl --user enable --now "$unit"
+  systemctl --user enable --now "$unit" || return 1
   echo "Loaded: $unit"
 }
 

@@ -25,7 +25,7 @@ the clients it finds:
 |---|---|---|
 | Claude Code | `~/.claude/CLAUDE.md` | `~/.claude/skills/` |
 | Codex CLI | `~/.codex/AGENTS.md` | `~/.agents/skills/` |
-| Gemini CLI | `~/.gemini/GEMINI.md` | `~/.agents/skills/` |
+| Gemini CLI / Antigravity CLI (`agy`) | `~/.gemini/GEMINI.md` | `~/.agents/skills/` |
 | Copilot CLI | `~/.copilot/copilot-instructions.md` | `~/.agents/skills/` |
 | OpenCode | `~/.config/opencode/AGENTS.md` | `~/.agents/skills/` |
 | Cursor | not linked: add it in Cursor's rules settings by hand | `~/.agents/skills/` (unverified) |
@@ -40,7 +40,7 @@ Optional, add your own (every step skips a missing file):
 | `dotfiles/{zshrc,zprofile,bashrc,gitconfig}` | **symlink** | `~/.zshrc` and friends |
 | `claude/commands/*.md` | **symlink**, per file (Claude Code) | `~/.claude/commands/` |
 | `claude/scripts/*.sh` | **symlink**, per file (Claude Code) | `~/.claude/scripts/` |
-| `vscode/{settings,keybindings}.json` | **copy** | `~/Library/Application Support/Code/User/` |
+| `vscode/{settings,keybindings}.json` | **copy** | `~/Library/Application Support/Code/User/` (macOS), `~/.config/Code/User/` (Linux) |
 
 ## Why symlink for the shell and copy for VS Code
 

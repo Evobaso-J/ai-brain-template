@@ -24,12 +24,12 @@ if [ -n "$AGENT" ] && ! command -v "$AGENT" >/dev/null 2>&1; then
   exit 3
 fi
 if [ -z "$AGENT" ]; then
-  for c in claude codex agy gemini copilot; do
+  for c in claude codex gemini agy copilot; do
     if command -v "$c" >/dev/null 2>&1; then AGENT="$c"; break; fi
   done
 fi
 if [ -z "$AGENT" ]; then
-  echo "run_agent: no supported client on PATH (claude, codex, agy, gemini or copilot)" >&2
+  echo "run_agent: no supported client on PATH (claude, codex, gemini, agy or copilot)" >&2
   exit 127
 fi
 

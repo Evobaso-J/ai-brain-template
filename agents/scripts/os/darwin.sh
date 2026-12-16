@@ -2,7 +2,7 @@
 # macOS adapter: launchd user agents, osascript notifications, fswatch from Homebrew.
 # Sourced by detect.sh; see the interface there.
 
-_DARWIN_AGENTS="${BH_AGENTS_DIR:-$HOME/Library/LaunchAgents}"
+_DARWIN_AGENTS="${BH_SELFTEST_JOBS_DIR:-$HOME/Library/LaunchAgents}"
 
 os_install_deps() {
   if command -v fswatch >/dev/null 2>&1; then
@@ -73,7 +73,7 @@ $timing  <key>StandardOutPath</key>
 </dict>
 </plist>
 PLIST
-  launchctl load "$plist"
+  launchctl load "$plist" || return 1
   echo "Loaded: $label"
 }
 

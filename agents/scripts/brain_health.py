@@ -47,7 +47,9 @@ def run(cmd, cwd=None):
 
 def jobs_status():
     """{name: (loaded, last_exit, running)} for every installed job, from the OS adapter."""
-    _, out = run(["bash", str(SCRIPTS / "os" / "detect.sh"), "status"])
+    code, out = run(["bash", str(SCRIPTS / "os" / "detect.sh"), "status"])
+    if code != 0:
+        return None
     jobs = {}
     for line in out.splitlines():
         parts = line.split()
@@ -57,6 +59,8 @@ def jobs_status():
 
 
 def check_jobs(jobs):
+    if jobs is None:
+        return ["job status unavailable: `bash agents/scripts/os/detect.sh status` failed"]
     problems = []
     for name, (loaded, last_exit, running) in sorted(jobs.items()):
         if not loaded:
@@ -192,15 +196,16 @@ def main():
 
     sync_problems, offset = check_sync_log(sync_log, state)
     jobs = jobs_status()
+    installed = jobs or {}
     results = {
         "jobs": check_jobs(jobs),
         "watcher": check_watcher(repo, now),
         "push": check_push(repo, now),
         "sync.log": sync_problems,
         # no supported headless client: no eod job, no log, nothing to check
-        "eod": check_eod(eod_log, today) if eod_log.exists() or "eod" in jobs else [],
+        "eod": check_eod(eod_log, today) if eod_log.exists() or "eod" in installed else [],
         # engineering pack only: no job and no log means nothing to check
-        "cleanup": check_cleanup(wt_log, today) if wt_log.exists() or "worktree-cleanup" in jobs else [],
+        "cleanup": check_cleanup(wt_log, today) if wt_log.exists() or "worktree-cleanup" in installed else [],
         "symlinks": check_symlinks(claude_dir, client_home),
     }
 
@@ -232,10 +237,10 @@ def self_test():
         (t / "eod.log").write_text("[2026-11-11 18:02:45] done: 17 stream\n")
         (t / "wt.log").write_text("[2026-11-01 09:00:00] done: 3 removed\n")
         (t / "agents").mkdir()
-        # a job file the scheduler never loaded: the adapter reads BH_AGENTS_DIR
+        # a job file the scheduler never loaded: the adapter reads BH_SELFTEST_JOBS_DIR
         ghost = "com.ai-brain.selftest-ghost.plist" if sys.platform == "darwin" else "ai-brain-selftest-ghost.service"
         (t / "agents" / ghost).write_text("")
-        base = {"BH_AGENTS_DIR": str(t / "agents"), "BH_CLAUDE_DIR": str(t / "claude"), "BH_HOME": str(t),
+        base = {"BH_SELFTEST_JOBS_DIR": str(t / "agents"), "BH_CLAUDE_DIR": str(t / "claude"), "BH_HOME": str(t),
                 "BH_SYNC_LOG": str(t / "sync.log"), "BH_EOD_LOG": str(t / "eod.log"),
                 "BH_WT_LOG": str(t / "wt.log"), "BH_HEALTH_LOG": str(t / "health.log"),
                 "BH_STATE": str(t / "state.json"), "BH_TODAY": "2026-11-13", "BH_NO_NOTIFY": "1"}

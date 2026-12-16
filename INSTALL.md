@@ -193,7 +193,8 @@ Tell the owner what happens next, then ask for a yes:
 - If Claude Code is installed, a few keys are added to `~/.claude/settings.json` (nothing removed).
 - A background job saves the brain on every change (and pushes it, if it has a GitHub copy).
   On macOS, also a daily health check and the end-of-day snapshot, which runs the client named
-  in `~/.config/ai-brain/agent`.
+  in `~/.config/ai-brain/agent`. On Linux, only the save-on-change job for now. On Windows
+  there are no background jobs yet: tell the owner the brain is saved only when they commit.
 
 Then run `bash setup.sh` (it also fills the `{{REPO}}` placeholders). If it reports an existing global instructions file (e.g. `~/.claude/CLAUDE.md`) and the owner
 agreed to fold it in (Phase 7.6), run `bash agents/scripts/sync_machine.sh --adopt <that path>`
@@ -203,7 +204,7 @@ after an explicit yes for that command: it replaces their file with the link and
 
 ## Phase 9 — Check and hand over
 
-1. `python3 agents/scripts/brain_health.py` (macOS). Report problems, not the full log.
+1. `python3 agents/scripts/brain_health.py` (macOS or Linux). Report problems, not the full log.
 2. Summarize in at most 6 lines: what the brain knows now and where it lives.
 3. Give the owner the first thing to try: "Open a new session and ask: what do you know about me
    and my work?"
@@ -267,7 +268,7 @@ phase runs again. On a yes, go step by step and wait for the owner after each on
    Always `--private`: the brain holds names, goals and work details.
 5. **Sync.** Nothing to install: the background job sees the new `origin` and from now on pushes
    after every save. Check it: `git status -sb` shows `main...origin/main` with nothing ahead.
-   On macOS `python3 agents/scripts/brain_health.py` reports no unpushed commits.
+   On macOS or Linux `python3 agents/scripts/brain_health.py` reports no unpushed commits.
 6. Give them the link (`gh repo view --json url -q .url`) and one line on the second computer: open
    the agent there and say "install my brain from <link>" (Phase 2 handles it).
 

@@ -21,12 +21,12 @@ echo "==> Agent clients found:$FOUND"
 # Scheduled jobs run through agents/scripts/run_agent.sh with this client. Edit the file to switch.
 if [ ! -s "$HOME/.config/ai-brain/agent" ]; then
   mkdir -p "$HOME/.config/ai-brain"
-  for c in claude codex agy gemini copilot; do
+  for c in claude codex gemini agy copilot; do
     if command -v "$c" >/dev/null 2>&1; then echo "$c" > "$HOME/.config/ai-brain/agent"; break; fi
   done
 fi
 if [ ! -s "$HOME/.config/ai-brain/agent" ]; then
-  echo "==> WARN: no client here can run scheduled jobs (needs claude, codex, agy, gemini or copilot):"
+  echo "==> WARN: no client here can run scheduled jobs (needs claude, codex, gemini, agy or copilot):"
   echo "         the end-of-day snapshot is not scheduled"
 fi
 
@@ -52,7 +52,11 @@ os_install_deps
 
 # 5. Background jobs (sync, eod, health...), declared in setup_jobs.sh, scheduled by the adapter
 bash "$REPO/agents/scripts/setup_jobs.sh"
-echo "==> Background jobs configured ($BRAIN_OS)"
+if [ "$BRAIN_OS" = unsupported ]; then
+  echo "==> WARN: $(uname -s) has no OS adapter yet: no background jobs, commit the brain by hand"
+else
+  echo "==> Background jobs configured ($BRAIN_OS)"
+fi
 
 # 6. Link skills into each client: ~/.claude/skills/ and/or ~/.agents/skills/
 bash "$REPO/agents/scripts/sync_skills.sh" "$REPO"
