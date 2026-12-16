@@ -1,6 +1,6 @@
 #!/bin/bash
 # End-of-day snapshot of what is still in flight.
-# Installed as launchd job com.ai-brain.eod by setup_launchd.sh (Mon-Fri 18:00).
+# Installed as job `eod` by setup_jobs.sh (Mon-Fri 18:00).
 #
 # Runs the eod skill in auto mode, headless, through run_agent.sh (the owner's agent client):
 # rebuilds the day's streams from the session transcripts (Claude Code only for now), git, open PRs and (optionally) your issue tracker, and writes one file per stream under
@@ -24,10 +24,8 @@ TODAY="${1:-$(date '+%Y-%m-%d')}"
 
 log() { printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >>"$LOG"; }
 
-notify() {
-  local msg="${1//\"/}" sub="${2//\"/}"
-  osascript -e "display notification \"${msg}\" with title \"EOD\" subtitle \"${sub}\"" 2>/dev/null
-}
+source "$SCRIPTS/os/detect.sh"
+notify() { os_notify "EOD" "$1" "$2"; }
 
 log "=== eod snapshot starting ($TODAY) ==="
 
@@ -38,7 +36,7 @@ and mark every low-confidence deduction in the final report so it can be correct
 morning. Do not publish anything outward: no chat message, no issue comment, no PR comment. Do not
 touch any branch: no commit, no push, no stash.'
 
-REPORT="$(mktemp -t eod-report)"
+REPORT="$(mktemp "${TMPDIR:-/tmp}/eod-report.XXXXXX")"
 # A connection dropped mid-response ("API Error: Connection lost mid-response") is how this job
 # actually dies, and it kills the safety net silently. A second attempt covers the transient;
 # two failures in a row mean the problem is real and the notification is worth reading.

@@ -16,7 +16,7 @@ next step is. Sessions are not resumed: what matters ends up in the file.
 Code, which stores them in `~/.claude/projects/`. With another client, update the existing stream files from
 git, PRs and the tracker. Without transcripts no new stream is discovered, also in `--auto`.
 
-Modes: interactive (default) and `--auto` (the 18:00 launchd job, `agents/scripts/eod_snapshot.sh`;
+Modes: interactive (default) and `--auto` (the 18:00 background job, `agents/scripts/eod_snapshot.sh`;
 no questions).
 
 **Paths:** every relative path in this skill (`operations/…`, `agents/…`, `work/…`,

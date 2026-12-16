@@ -134,7 +134,8 @@ if client_present claude; then
 fi
 
 # --- VS Code: copy, do not link ---------------------------------------------
-VSCODE_USER="$HOME/Library/Application Support/Code/User"
+source "$(dirname "${BASH_SOURCE[0]}")/os/detect.sh"
+VSCODE_USER="$(os_vscode_dir)"
 if [ -d "$MACHINE/vscode" ] && [ -d "$VSCODE_USER" ]; then
   for f in settings.json keybindings.json; do
     src="$MACHINE/vscode/$f"

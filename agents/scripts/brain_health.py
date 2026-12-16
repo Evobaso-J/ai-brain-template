@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Daily health check of the brain's automations. Notifies only when something is broken.
 
-Installed as launchd job com.ai-brain.health by setup_launchd.sh (Mon-Fri 10:00).
+Installed as job `health` by setup_jobs.sh (Mon-Fri 10:00), through the OS adapter in os/.
 
 Judges each job by what it PRODUCED, not by its exit status: a job can exit 0 for days while
 doing nothing.
 
 Checks:
-  launchd   every com.ai-brain.* plist is loaded; last exit code is 0; watch-and-push is running
+  jobs      every installed job is loaded; last exit code is 0; watch-and-push is running
+            (read from `os/detect.sh status`, so this file knows no scheduler)
   watcher   no uncommitted change older than 15 min (the watcher commits within 30s)
   push      no local commit left unpushed for more than 2 h
   sync.log  no new CONFLICT / ABORTED / push FAILED line since the previous check
@@ -15,8 +16,8 @@ Checks:
   cleanup   worktree_cleanup.log has a `done:` line in the last 8 days
   symlinks  no dangling symlink in any client the brain links into (~/.claude, ~/.agents/skills, global instructions files)
 
-Output: one line per check in health.log, plus one macOS notification listing the failures.
-Exit 1 when any check fails, so launchd records it too.
+Output: one line per check in health.log, plus one desktop notification listing the failures.
+Exit 1 when any check fails, so the scheduler records it too.
 
 Every path is overridable through the environment (BH_*), which is how the self-test in
 --self-test injects failures without touching the real files.
@@ -44,21 +45,27 @@ def run(cmd, cwd=None):
     return r.returncode, r.stdout
 
 
-def check_launchd(agents_dir):
+def jobs_status():
+    """{name: (loaded, last_exit, running)} for every installed job, from the OS adapter."""
+    _, out = run(["bash", str(SCRIPTS / "os" / "detect.sh"), "status"])
+    jobs = {}
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) == 4:
+            jobs[parts[0]] = (parts[1] == "yes", parts[2], parts[3] == "yes")
+    return jobs
+
+
+def check_jobs(jobs):
     problems = []
-    uid = os.getuid()
-    for plist in sorted(agents_dir.glob("com.ai-brain.*.plist")):
-        label = plist.stem
-        code, out = run(["launchctl", "print", f"gui/{uid}/{label}"])
-        if code != 0:
-            problems.append(f"{label} is not loaded in launchd")
+    for name, (loaded, last_exit, running) in sorted(jobs.items()):
+        if not loaded:
+            problems.append(f"{name} is not loaded")
             continue
-        for line in out.splitlines():
-            line = line.strip()
-            # skip own exit code: it echoes the previous run's findings, so one failure would latch forever
-            if label != "com.ai-brain.health" and line.startswith("last exit code =") and line.split("=", 1)[1].strip() not in ("0", "(never exited)"):
-                problems.append(f"{label}: last exit code {line.split('=', 1)[1].strip()}")
-        if label == "com.ai-brain.watch-and-push" and "state = running" not in out:
+        # skip own exit code: it echoes the previous run's findings, so one failure would latch forever
+        if name != "health" and last_exit not in ("0", "-"):
+            problems.append(f"{name}: last exit code {last_exit}")
+        if name == "watch-and-push" and not running:
             problems.append("watch-and-push is not running: nothing gets committed")
     return problems
 
@@ -162,15 +169,12 @@ def check_symlinks(claude_dir, home):
 
 
 def notify(problems):
-    msg = problems[0].replace('"', "'")
     sub = f"{len(problems)} problems, details in health.log" if len(problems) > 1 else "details in health.log"
-    subprocess.run(["osascript", "-e", f'display notification "{msg}" with title "ai-brain health" subtitle "{sub}"'],
-                   capture_output=True)
+    run(["bash", str(SCRIPTS / "os" / "detect.sh"), "notify", "ai-brain health", problems[0], sub])
 
 
 def main():
     repo = env_path("BH_REPO", BRAIN)
-    agents_dir = env_path("BH_AGENTS_DIR", HOME / "Library" / "LaunchAgents")
     claude_dir = env_path("BH_CLAUDE_DIR", HOME / ".claude")
     client_home = env_path("BH_HOME", HOME)
     sync_log = env_path("BH_SYNC_LOG", SCRIPTS / "sync.log")
@@ -187,15 +191,16 @@ def main():
         state = {}
 
     sync_problems, offset = check_sync_log(sync_log, state)
+    jobs = jobs_status()
     results = {
-        "launchd": check_launchd(agents_dir),
+        "jobs": check_jobs(jobs),
         "watcher": check_watcher(repo, now),
         "push": check_push(repo, now),
         "sync.log": sync_problems,
         # no supported headless client: no eod job, no log, nothing to check
-        "eod": check_eod(eod_log, today) if eod_log.exists() or (agents_dir / "com.ai-brain.eod.plist").exists() else [],
+        "eod": check_eod(eod_log, today) if eod_log.exists() or "eod" in jobs else [],
         # engineering pack only: no job and no log means nothing to check
-        "cleanup": check_cleanup(wt_log, today) if wt_log.exists() or (agents_dir / "com.ai-brain.worktree-cleanup.plist").exists() else [],
+        "cleanup": check_cleanup(wt_log, today) if wt_log.exists() or "worktree-cleanup" in jobs else [],
         "symlinks": check_symlinks(claude_dir, client_home),
     }
 
@@ -227,7 +232,9 @@ def self_test():
         (t / "eod.log").write_text("[2026-11-11 18:02:45] done: 17 stream\n")
         (t / "wt.log").write_text("[2026-11-01 09:00:00] done: 3 removed\n")
         (t / "agents").mkdir()
-        (t / "agents" / "com.ai-brain.selftest-ghost.plist").write_text("")  # never loaded
+        # a job file the scheduler never loaded: the adapter reads BH_AGENTS_DIR
+        ghost = "com.ai-brain.selftest-ghost.plist" if sys.platform == "darwin" else "ai-brain-selftest-ghost.service"
+        (t / "agents" / ghost).write_text("")
         base = {"BH_AGENTS_DIR": str(t / "agents"), "BH_CLAUDE_DIR": str(t / "claude"), "BH_HOME": str(t),
                 "BH_SYNC_LOG": str(t / "sync.log"), "BH_EOD_LOG": str(t / "eod.log"),
                 "BH_WT_LOG": str(t / "wt.log"), "BH_HEALTH_LOG": str(t / "health.log"),
@@ -243,7 +250,7 @@ def self_test():
         assert "eod: no completed run on 2026-11-12" in joined, joined
         assert "worktree-cleanup: last completed run 2026-11-01" in joined, joined
         assert "2 dangling symlinks" in joined, joined
-        assert "com.ai-brain.selftest-ghost is not loaded" in joined, joined
+        assert "selftest-ghost is not loaded" in joined, joined
         # and a third run with nothing new in sync.log must not report it again
         main()
         assert "sync.log: OK" in "\n".join((t / "health.log").read_text().splitlines()[-7:])

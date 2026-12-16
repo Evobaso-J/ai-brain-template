@@ -147,7 +147,7 @@ stream files, and the morning reopens them.
    `streams/<id>.md` with recap, `next_step` and `session_id`.
 2. `/pickup` the morning after — opens one terminal window per stream in its `cwd` and starts
    the agent on a recap of that task (Claude Code in iTerm only for now).
-3. The `com.ai-brain.eod` launchd job (Mon-Fri 18:00) runs `/eod --auto` when the day was not
+3. The `eod` background job (Mon-Fri 18:00, macOS only for now) runs `/eod --auto` when the day was not
    closed by hand. It skips itself if it was.
 4. `/eod` never publishes and never touches a branch.
 

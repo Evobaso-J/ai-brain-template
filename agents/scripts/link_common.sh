@@ -36,7 +36,8 @@ client_present() {
     cursor)   dir="$HOME/.cursor" ;;
     *) return 1 ;;
   esac
-  command -v "$1" >/dev/null 2>&1 || [ -d "$dir" ]
+  # gemini also covers Antigravity CLI (agy), its successor, which reads the same ~/.gemini
+  command -v "$1" >/dev/null 2>&1 || [ -d "$dir" ] || { [ "$1" = gemini ] && command -v agy >/dev/null 2>&1; }
 }
 BRAIN_CLIENTS="claude codex gemini copilot opencode cursor"
 

@@ -93,10 +93,8 @@ validate_paths() {
 
 # An abort leaves everything uncommitted indefinitely, and the only trace is a
 # line in sync.log that nobody reads. Make it loud.
-notify_abort() {
-  local msg="${1//\"/}" sub="${2//\"/}"
-  osascript -e "display notification \"${msg}\" with title \"ai-brain sync\" subtitle \"${sub}\"" 2>/dev/null
-}
+source "$SYNC_REPO/agents/scripts/os/detect.sh"
+notify_abort() { os_notify "ai-brain sync" "$1" "$2"; }
 
 do_sync() {
   if sync_acquire_lock; then

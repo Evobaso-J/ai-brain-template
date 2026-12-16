@@ -21,12 +21,12 @@ echo "==> Agent clients found:$FOUND"
 # Scheduled jobs run through agents/scripts/run_agent.sh with this client. Edit the file to switch.
 if [ ! -s "$HOME/.config/ai-brain/agent" ]; then
   mkdir -p "$HOME/.config/ai-brain"
-  for c in claude codex gemini copilot; do
+  for c in claude codex agy gemini copilot; do
     if command -v "$c" >/dev/null 2>&1; then echo "$c" > "$HOME/.config/ai-brain/agent"; break; fi
   done
 fi
 if [ ! -s "$HOME/.config/ai-brain/agent" ]; then
-  echo "==> WARN: no client here can run scheduled jobs (needs claude, codex, gemini or copilot):"
+  echo "==> WARN: no client here can run scheduled jobs (needs claude, codex, agy, gemini or copilot):"
   echo "         the end-of-day snapshot is not scheduled"
 fi
 
@@ -46,51 +46,13 @@ if client_present claude; then
   python3 "$REPO/agents/scripts/merge_settings.py" "$REPO"
 fi
 
-# 4. Install file watcher for auto-push
-case "$(uname)" in
-  Darwin)
-    if ! command -v fswatch &>/dev/null; then
-      if command -v brew &>/dev/null; then
-        echo "==> Installing fswatch..."
-        brew install fswatch
-      else
-        echo "==> WARN: brew not found, skipping fswatch install (auto-push on edit won't work)"
-      fi
-    else
-      echo "==> fswatch already installed"
-    fi
-    ;;
-  Linux)
-    if ! command -v inotifywait &>/dev/null; then
-      if command -v apt &>/dev/null; then
-        echo "==> Installing inotify-tools..."
-        sudo apt install -y inotify-tools
-      elif command -v dnf &>/dev/null; then
-        echo "==> Installing inotify-tools..."
-        sudo dnf install -y inotify-tools
-      else
-        echo "==> WARN: could not install inotify-tools (auto-push on edit won't work)"
-      fi
-    else
-      echo "==> inotifywait already installed"
-    fi
-    ;;
-esac
+# 4. File watcher for auto-push, installed by the OS adapter (agents/scripts/os/)
+source "$REPO/agents/scripts/os/detect.sh"
+os_install_deps
 
-# 5. Set up sync services (auto-pull + auto-push)
-case "$(uname)" in
-  Darwin)
-    bash "$REPO/agents/scripts/setup_launchd.sh"
-    echo "==> Sync services configured (launchd)"
-    ;;
-  Linux)
-    bash "$REPO/agents/scripts/setup_systemd.sh"
-    echo "==> Sync services configured (systemd)"
-    ;;
-  *)
-    echo "==> WARN: unsupported platform, sync not configured"
-    ;;
-esac
+# 5. Background jobs (sync, eod, health...), declared in setup_jobs.sh, scheduled by the adapter
+bash "$REPO/agents/scripts/setup_jobs.sh"
+echo "==> Background jobs configured ($BRAIN_OS)"
 
 # 6. Link skills into each client: ~/.claude/skills/ and/or ~/.agents/skills/
 bash "$REPO/agents/scripts/sync_skills.sh" "$REPO"
