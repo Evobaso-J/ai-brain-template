@@ -5,6 +5,26 @@
 # Sourced by detect.sh; see the interface there.
 # Unverified on a real machine until the first Windows test: see the PR that added this file.
 
+# Make `ln -s` create a real NTFS symlink or fail. The MSYS default silently copies, which
+# would fork the brain's files. Native symlinks need Developer Mode.
+export MSYS=winsymlinks:nativestrict
+
+# Without Developer Mode a folder falls back to a junction (no privilege needed); a file cannot
+# be linked at all.
+os_make_link() {
+  ln -s "$1" "$2" 2>/dev/null && return 0
+  if [ -d "$1" ]; then
+    cmd //c mklink //J "$(cygpath -w "$2")" "$(cygpath -w "$1")" >/dev/null && return 0
+  fi
+  echo "warn   $(basename "$2") (Windows refused the link: turn on Developer Mode in Settings > System > For developers, then re-run setup.sh)"
+  return 1
+}
+# a junction reads as a folder, not a symlink: compare where both resolve
+os_is_link_to() {
+  { [ -L "$1" ] && [ "$(readlink "$1")" = "$2" ]; } ||
+    { [ -d "$1" ] && [ -d "$2" ] && [ "$(cd "$1" && pwd -P)" = "$(cd "$2" && pwd -P)" ]; }
+}
+
 _WIN_JOBS="${BH_SELFTEST_JOBS_DIR:-$HOME/.config/ai-brain/jobs}"
 
 _ps() { powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$1"; }
@@ -85,3 +105,16 @@ os_notify() {
 }
 
 os_vscode_dir() { echo "$(cygpath -u "$APPDATA")/Code/User"; }
+
+# Windows Terminal if present, else a console window running Git Bash. CMD must not contain
+# double quotes: cmd.exe's `start` re-parses them (open_session.sh passes `bash SCRIPT`).
+os_open_terminal() {
+  local line="$1; exec bash" bash
+  bash="$(cygpath -w "$(command -v bash)")"
+  if command -v wt.exe >/dev/null 2>&1; then
+    # wt splits its command line on ';': escape it so CMD reaches bash whole
+    wt.exe -w 0 new-tab "$bash" -lc "${line//;/\\;}"
+  else
+    cmd //c start "" "$bash" -lc "$line"
+  fi
+}

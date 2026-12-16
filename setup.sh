@@ -11,10 +11,9 @@ source "$REPO/agents/scripts/os/detect.sh"
 export PYTHONUTF8=1
 
 # 1. Find the agent clients on this machine
-FOUND=""
-for c in $BRAIN_CLIENTS; do
-  if client_present "$c"; then FOUND="$FOUND $c"; fi
-done
+FOUND="$(clients_present | tr '\n' ' ')"
+FOUND=" ${FOUND% }"
+[ "$FOUND" = " " ] && FOUND=""
 if [ -z "$FOUND" ]; then
   echo "ERROR: no agent client found (looked for: $BRAIN_CLIENTS)." >&2
   echo "       Install the brain from inside the agent you use: see INSTALL.md." >&2
@@ -24,12 +23,12 @@ echo "==> Agent clients found:$FOUND"
 # Scheduled jobs run through agents/scripts/run_agent.sh with this client. Edit the file to switch.
 if [ ! -s "$HOME/.config/ai-brain/agent" ]; then
   mkdir -p "$HOME/.config/ai-brain"
-  for c in claude codex gemini agy copilot; do
-    if command -v "$c" >/dev/null 2>&1; then echo "$c" > "$HOME/.config/ai-brain/agent"; break; fi
+  for c in $BRAIN_CLIENTS; do
+    if client_runnable "$c"; then echo "$c" > "$HOME/.config/ai-brain/agent"; break; fi
   done
 fi
 if [ ! -s "$HOME/.config/ai-brain/agent" ]; then
-  echo "==> WARN: no client here can run scheduled jobs (needs claude, codex, gemini, agy or copilot):"
+  echo "==> WARN: no client here can run scheduled jobs (needs a client with a headless mode: see agents/scripts/clients/):"
   echo "         the end-of-day snapshot is not scheduled"
 fi
 
@@ -43,15 +42,9 @@ if grep -q '{{REPO}}' "$GLOBAL_MD"; then
   echo "==> Filled in the brain path in machine/claude/CLAUDE.md"
 fi
 
-# 3. Merge permissions into ~/.claude/settings.json (Claude Code only)
-# Reports its own outcome per key — no blind "Configured" line here.
-if client_present claude; then
-  if PY="$(brain_python)"; then
-    "$PY" "$REPO/agents/scripts/merge_settings.py" "$REPO"
-  else
-    echo "==> WARN: no Python 3.8+ found: ~/.claude/settings.json not updated (install Python, re-run setup.sh)"
-  fi
-fi
+# 3. Client-specific wiring beyond links (Claude: settings.json permissions and hooks),
+#    from each client's adapter (agents/scripts/clients/<name>.sh, client_setup)
+for c in $FOUND; do client_call "$c" client_setup "$REPO"; done
 
 # 4. File watcher for auto-push, installed by the OS adapter (agents/scripts/os/)
 os_install_deps
@@ -67,15 +60,6 @@ fi
 # 6. Link skills into each client: ~/.claude/skills/ and/or ~/.agents/skills/
 bash "$REPO/agents/scripts/sync_skills.sh" "$REPO"
 echo "==> Skills linked into the agent clients found"
-
-# 7. Install personal hook scripts into ~/.claude/hooks/ (symlinks).
-#    The wiring into ~/.claude/settings.json is done by step 3 (merge_settings.py),
-#    from the declaration in machine/claude/settings-owned.json. It used to be a
-#    manual paste; that never actually got pasted — see hooks/README.md.
-if client_present claude; then
-  bash "$REPO/agents/scripts/sync_hooks.sh" "$REPO"
-  echo "==> Personal hook scripts linked into ~/.claude/hooks/"
-fi
 
 # 8. Deploy machine/ — global CLAUDE.md, and any dotfiles, Claude commands/scripts
 #    or VS Code config you add there (see machine/README.md).
@@ -115,10 +99,8 @@ fi
 if [[ " $* " == *" --macos-defaults "* ]]; then
   if [ ! -f "$REPO/machine/macos/defaults.sh" ]; then
     echo "==> WARN: --macos-defaults ignored (no machine/macos/defaults.sh)"
-  elif [ "$(uname)" = "Darwin" ]; then
-    bash "$REPO/machine/macos/defaults.sh"
   else
-    echo "==> WARN: --macos-defaults ignored (not macOS)"
+    os_apply_defaults "$REPO/machine/macos/defaults.sh"
   fi
 else
   echo "==> macOS defaults: skipped (pass --macos-defaults to apply)"

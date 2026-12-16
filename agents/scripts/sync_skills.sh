@@ -24,11 +24,10 @@ fi
 CACHE_DIR="$HOME/.cache/ai-brain/skills"
 EXTERNAL_FILE="$BRAIN/skills/external.tsv"
 
+# one entry per distinct skills folder of the installed clients (several share ~/.agents/skills)
 SKILL_DIRS=()
-if client_present claude; then SKILL_DIRS+=("$HOME/.claude/skills"); fi
-for c in codex gemini copilot opencode cursor; do
-  if client_present "$c"; then SKILL_DIRS+=("$HOME/.agents/skills"); break; fi
-done
+while IFS= read -r d; do SKILL_DIRS+=("$d"); done < <(
+  for c in $(clients_present); do client_call "$c" client_skills_dir; done | awk '!seen[$0]++')
 if [ "${#SKILL_DIRS[@]}" -eq 0 ]; then
   echo "skip   skills (no agent client found)"
   exit 0

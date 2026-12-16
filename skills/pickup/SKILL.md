@@ -1,6 +1,6 @@
 ---
 name: pickup
-description: Morning restart. First checks in the issue tracker (optional) what changed since yesterday (issues new or reassigned to me, streams whose tracker status no longer matches), then reads the pending streams saved by /eod in operations/streams/ and for each one opens an iTerm tab with a new agent session in the right working directory, which reads the stream file and starts with a recap of the task's state. Use when the user says "/pickup", "where was I", "resume yesterday's work", "what did I leave pending", "pick up where I left off", "good morning, let's work". Trigger - /pickup.
+description: Morning restart. First checks in the issue tracker (optional) what changed since yesterday (issues new or reassigned to me, streams whose tracker status no longer matches), then reads the pending streams saved by /eod in operations/streams/ and for each one opens a terminal tab with a new session of the agent client recorded in the stream, in the right working directory, which reads the stream file and starts with a recap of the task's state. Use when the user says "/pickup", "where was I", "resume yesterday's work", "what did I leave pending", "pick up where I left off", "good morning, let's work". Trigger - /pickup.
 user-invocable: true
 allowed-tools: Read, Edit, Glob, Grep, Bash, ToolSearch, AskUserQuestion
 ---
@@ -13,9 +13,11 @@ night and reopens the work.
 **Paths:** relative paths (`operations/…`) are under the brain root (`$BRAIN_DIR`, e.g.
 `~/ai-brain/`).
 
-**Client support:** opening the tabs (Step 3) currently works only with Claude Code in iTerm: it
-types `claude` into each tab. With another client, print the `cd` and recap prompt per stream for
-the user to start by hand.
+**Client support:** Step 3 opens each stream in the client recorded in its `client:` field
+(`claude` when missing) through `agents/scripts/open_session.sh`. Claude Code, Codex, Gemini CLI and
+Copilot CLI start on the recap prompt; any other client opens without it and the tab prints the
+prompt file to paste. Terminals: iTerm or Terminal on macOS, the first of x-terminal-emulator,
+gnome-terminal and konsole on Linux, Windows Terminal or a console window on Windows (Git Bash).
 
 **Questions:** "multiple-choice question" below means your client's choice widget if it has one
 (e.g. `AskUserQuestion` in Claude Code), otherwise a numbered list in one message.
@@ -152,43 +154,22 @@ For each chosen stream, exactly one tab, with a **new session**. Old sessions ar
 `/eod` already digested their context into the stream file, and the frontmatter `session_id` is
 not used here.
 
-macOS + iTerm: open a tab in the current window (fallback: a new window), wait until the shell is
-at its prompt, then type `cd <cwd> && claude --name '<position> - <title>' '<recap prompt>'`.
-Minimal version (single-quote `<cwd>`, name and prompt for the shell, then escape `\` and `"` for
-the AppleScript string):
+Write the recap prompt (below) to a file, then open the tab:
 
 ```bash
-osascript <<EOF
-tell application "iTerm"
-  activate
-  try
-    tell current window to set newTab to (create tab with default profile)
-    set s to current session of newTab
-  on error
-    create window with default profile
-    set s to current session of current window
-  end try
-  repeat 100 times
-    try
-      if is at shell prompt of s then exit repeat
-    on error
-      delay 1.0
-      exit repeat
-    end try
-    delay 0.05
-  end repeat
-  tell s to write text ((character id 21) & "$escaped_cmd")
-end tell
-EOF
+prompt="$(mktemp "${TMPDIR:-/tmp}/pickup-<id>.XXXXXX")"   # write the recap prompt into it
+bash "$BRAIN_DIR/agents/scripts/open_session.sh" "<client>" "<cwd>" "$prompt" "<position> - <title>"
 ```
 
-Without the wait the command gets eaten by the line editor; Ctrl-U (`character id 21`) clears
-anything already in the line buffer. On another terminal, adapt the opening command (or keep a
-helper script for it) — the rest of the skill does not change.
+`<client>` is the stream's `client:` field, `claude` if missing. The script `cd`s into `<cwd>` in a
+new tab (iTerm: the current window, else a new one) and starts the client on the prompt. Exit 3:
+the client is not on PATH; exit 1: no terminal could be opened. In both cases print the `cd` and
+the prompt file path for the user to start by hand, and go on with the next stream. Do not delete
+the prompt file: the new tab reads it when it starts, after this step ends.
 
-The session name (`claude --name` in Claude Code) is the Step 1 position plus the stream `title`, e.g.
-`P1.2 - Card variant gallery route`. The `/resume` picker and the tab title then show at once
-what matters most.
+The session name (the 4th argument; only Claude Code uses it, as `--name`) is the Step 1 position
+plus the stream `title`, e.g. `P1.2 - Card variant gallery route`. The `/resume` picker and the tab
+title then show at once what matters most.
 
 The recap prompt, always this one, with `<file>` = absolute path of the stream file:
 
@@ -235,9 +216,9 @@ Operational notes:
 
 - The `cwd` comes from the stream file. Do not infer it from the tracker's suggested branch name:
   it does not match the real worktree.
-- One call at a time, in sequence: AppleScript's `create tab` acts on the current window, and in
+- One call at a time, in sequence: on macOS `create tab` acts on the current window, and in
   parallel the tabs steal each other's focus.
-- `--dry-run`: print the commands, open nothing.
+- `--dry-run`: print the `open_session.sh` commands, open nothing.
 
 ## Step 4: report
 
@@ -245,7 +226,7 @@ Three blocks, in this order:
 
 1. **New since yesterday** (from Step 0): issues to triage, stale streams, who is looking for
    you, with who assigned them. If there is nothing, one line: no news from the tracker.
-2. **Opened**: id → cwd.
+2. **Opened**: id → client · cwd.
 3. **Not opened and why**: parked, worktree missing, over the tab limit or
    `max_active_streams`, or Step 0 issues waiting for a decision (with the pushback draft, if
    any).

@@ -12,12 +12,24 @@ morning needs to restart without remembering anything: where we were, what was d
 next step is. Sessions are not resumed: what matters ends up in the file.
 `/pickup` reads exactly what this skill writes.
 
-**Client support:** reading session transcripts (Step 1 and 1b) currently works only with Claude
-Code, which stores them in `~/.claude/projects/`. With another client, update the existing stream files from
-git, PRs and the tracker. Without transcripts no new stream is discovered, also in `--auto`.
+**Client support:** session transcripts (Step 1 and 1b) are read through
+`agents/scripts/sessions.py`, which has a reader for Claude Code, Codex, Gemini CLI and Copilot CLI
+sessions (`agents/scripts/clients/<name>.py`). Sessions of other clients (OpenCode, Antigravity,
+Cursor) are invisible: their streams are updated only from git, PRs and the tracker. Which client
+*runs* `/eod` does not matter: `--auto` gets the same prepared facts with every one of them.
 
 Modes: interactive (default) and `--auto` (the 18:00 background job, `agents/scripts/eod_snapshot.sh`;
 no questions).
+
+**`--auto` works from prepared facts, never from commands.** The job runs
+`agents/scripts/eod_context.py` first and puts its output in the prompt: the existing streams, the
+session list, git and PR facts per repo (with the open PRs' latest reviews and comments), the
+stale-brain check and the session digests (the end of each session, at most 12 KB each, the
+newest sessions first: where a step below says 40 KB, `--auto` has what fits). Use those sections wherever a step below says to run
+`sessions.py`, `git`, `gh` or `stale_brain.py`, and run no shell command: some clients cannot,
+and the result must be the same with every client. What the facts do not cover (the tracker, if
+your client has it as a tool) you may still look up. The only other differences in `--auto` are in
+Steps 3 and 4.
 
 **Paths:** every relative path in this skill (`operations/…`, `agents/…`, `work/…`,
 `AGENTS.md`) is under the brain root (`$BRAIN_DIR`, e.g. `~/ai-brain/`), whatever cwd the session
@@ -35,15 +47,14 @@ every tracker step degrades to sessions + git + `gh`.
 
 ## Step 1: collect the facts
 
-1. Today's sessions. Claude Code stores one transcript per session in
-   `~/.claude/projects/<encoded-cwd>/<session_id>.jsonl`. List the ones modified today, newest first:
+1. Today's sessions, of every client, newest first (`--since` is in hours: use the hours since
+   midnight, or more to cover a session that crossed it):
    ```bash
-   find ~/.claude/projects -maxdepth 2 -name '*.jsonl' -newermt "$(date +%Y-%m-%d)" -print0 \
-     | xargs -0 ls -t
+   python3 "$BRAIN_DIR/agents/scripts/sessions.py" --since 24 --json   # `python` on Windows
    ```
-   Each transcript line carries `sessionId`, `cwd`, `gitBranch` and a timestamp: the first line
-   gives where the session started, the last line where it ended (`cwd`). (If you keep a
-   session-index helper script, use it instead.) Discard sessions with ≤ 2 turns and no working
+   One object per session: `client`, `session_id`, `cwd` (where it started), `started`,
+   `last_active`, `title` (the client's title if it keeps one, else the first prompt),
+   `first_prompt`, `turns` (user prompts) and `path` (the transcript). Discard sessions with ≤ 2 turns and no working
    `cwd`: they are passing questions, not work in flight. Also exclude:
    - **the current session**, if today it only ran `/eod`. If other work came first, that work
      counts like in any other session;
@@ -53,7 +64,7 @@ every tracker step degrades to sessions + git + `gh`.
 
    Group into streams, first rule that applies wins:
    1. **Tracker key** (point 4): the stream is the key.
-   2. **Opened by `/pickup`**: the session's first prompt is `Read <...>/streams/<id>.md` →
+   2. **Opened by `/pickup`**: the session's `first_prompt` is `Read <...>/streams/<id>.md` →
       stream `<id>`. `/pickup` always opens new sessions, so their id is not in the file.
    3. **Existing stream**: the `session_id` appears in a file of `operations/streams/` or
       `operations/personal/streams/`, or the session was reopened by `/pickup` → update that
@@ -111,13 +122,15 @@ The stream file is the only thing `/pickup` reopens: sessions are no longer resu
 in a session has to end up in the file, or tomorrow it is lost.
 
 For each stream, read every session with work from the file's `updated` onward (new stream: from
-today), not only today's: this covers the days `/eod` did not run. Find them with the same `find`
-as Step 1, using `-newermt <updated>`, grouped with the Step 1 rules. Older ones are already
-digested in the file: do not reread them.
+today), not only today's: this covers the days `/eod` did not run. Find them with the same
+`sessions.py` call as Step 1, `--since` widened to the hours since `updated` (add `--cwd <cwd>` to
+narrow to one stream), grouped with the Step 1 rules. Older ones are already digested in the file:
+do not reread them.
 
-Read a transcript as a digest: keep only user prompts and the assistant's text replies (drop tool
-calls, tool output, thinking and `<system-reminder>` blocks), capped at ~40 KB keeping the tail.
-A transcript no longer on disk: say so in Watch out.
+Read a transcript as a digest: `sessions.py show <session_id> | tail -c 40000`. It prints only
+user prompts and the assistant's text replies (no tool calls, tool output, thinking or
+`<system-reminder>` blocks); the `tail` keeps the last ~40 KB. A session it no longer finds: say
+so in Watch out.
 
 With more than 3 streams and a client that supports sub-agents, one sub-agent per stream: pass it the stream file path and the session
 ids, it returns the facts for the Step 2 sections (what changed, decisions with who/when, open
@@ -154,6 +167,7 @@ prs: my-org/my-repo#5173
 cwd: ~/projects/my-repo-worktrees/feature-x
 branch: feature/abc-1234-card-variant-gallery-route
 session_id: 4e92ffa4-8bee-45ef-ac02-30ccf4cd72ce
+client: claude
 next_step: rebase on origin/main and get the typecheck green again
 blocker:
 updated: 2026-11-18
@@ -188,7 +202,7 @@ Field rules:
 
 - `status`: `active` (being worked on), `blocked` (depends on others, `blocker` required),
   `review` (PR open, ball in the reviewer's court), `parked` (suspended by choice — `/pickup`
-  ignores it).
+  ignores it). `archived` only in `--auto`, for a finished stream (Step 3).
 - No `priority` on the stream: priority lives only on the objective in `goals.yaml` (P0-P3) and
   the stream inherits it.
 - `objective`: the `id` of an objective in `goals.yaml`, or `none` (off roadmap, flagged in
@@ -210,6 +224,9 @@ Field rules:
   recognising them in Step 1 and knowing where the recap comes from. A session belongs to one
   stream only: if it worked on two keys, it goes to the stream it worked on last, and the other
   stream keeps its previous `session_id`s.
+- `client`: the agent client of the newest session in `session_id` (`claude`, `codex`, `gemini`,
+  `copilot`: the `client` field of `sessions.py`). `/pickup` reopens the stream in it. A stream
+  without sessions keeps its value; a file without the field counts as `claude`.
 - `linear`: one issue id (`ABC-1234`) or empty. Projects, other issues and notes go in the body.
 - `prs`: `<owner>/<repo>#<n>`, comma separated, no notes in parentheses. PR status goes in
   "Where we are".
@@ -222,7 +239,8 @@ Field rules:
 
 A stream with a merged PR or a tracker issue whose status is completed or canceled is marked
 `→ archive`. The move to `operations/streams/archive/` happens in Step 4, with `git mv` (never
-`rm`): the recap stays searchable. Say so in the final report, not silently.
+`rm`): the recap stays searchable. In `--auto`, write `status: archived` in the file instead: the
+job moves it after you finish. Say so in the final report, not silently.
 
 ## Step 4: confirm and write
 
