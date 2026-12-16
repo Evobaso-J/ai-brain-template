@@ -38,12 +38,13 @@ the working directory).
 
 Ask where to put it; recommend `~/ai-brain`. Then:
 
-- `gh` installed and logged in (`gh auth status` succeeds) → offer a private GitHub copy, which
-  gives backup and sync across machines:
-  `gh repo create <name> --template Evobaso-J/ai-brain-template --private --clone`
-- otherwise, or if the owner prefers → local only:
-  `git clone https://github.com/Evobaso-J/ai-brain-template.git <path> && git -C <path> remote remove origin`
-  The brain still keeps full history through local commits. A remote can be added later.
+```bash
+git clone https://github.com/Evobaso-J/ai-brain-template.git <path> && git -C <path> remote remove origin
+```
+
+Always local at this point, even if the owner has GitHub: the brain keeps full history through
+local commits, and Phase 10 offers the GitHub copy once the brain exists. Do not bring GitHub up
+before then.
 
 No `git`? On macOS, `xcode-select --install`; otherwise ask the owner to install it, and wait.
 
@@ -184,8 +185,47 @@ after an explicit yes for that command: it replaces their file with the link and
 ## Phase 9 — Check and hand over
 
 1. `python3 agents/scripts/brain_health.py` (macOS). Report problems, not the full log.
-2. Summarize in at most 6 lines: what the brain knows now, where it lives, whether it has a GitHub copy.
+2. Summarize in at most 6 lines: what the brain knows now and where it lives.
 3. Give the owner the first thing to try: "Open a new session and ask: what do you know about me
    and my work?"
 4. Tell them how to keep it alive in one line each: say "remember this" when something matters;
    `/eod` at the end of the day; `/pickup` in the morning.
+
+## Phase 10 — Optional: a copy on GitHub
+
+Skip if `git remote get-url origin` already points to the owner's own repository (they installed
+by hand with `gh repo create`). If it points to `Evobaso-J/ai-brain-template`, run
+`git remote remove origin` first: that is the template, not their brain.
+
+Tell the owner, in at most 3 lines, then ask yes or no:
+
+> Your brain already keeps every version on this computer. A private copy on GitHub adds two
+> things: a backup if this computer breaks or is lost, and the same brain on another computer.
+> It is free and private: only you can see it. Want to set it up? About 10 minutes.
+
+A no ends the install: tell them they can ask "set up GitHub for my brain" any time, and this
+phase runs again. On a yes, go step by step and wait for the owner after each one.
+
+1. **Account.** Ask whether they have a GitHub account.
+   - Yes → step 2.
+   - No → send them to https://github.com/signup: email, password, username, then the code GitHub
+     emails them. They do this in the browser, you cannot do it for them, and you never ask for
+     their password. Wait until they say it is done.
+2. **GitHub CLI.** `gh --version`. If missing: macOS `brew install gh` (no Homebrew: the installer
+   from https://cli.github.com); Linux, the instructions on https://cli.github.com for their
+   distribution; Windows `winget install --id GitHub.cli`.
+3. **Log in.** `gh auth status`. If not logged in, the owner runs `gh auth login --web
+   --git-protocol https` in their own terminal (in Claude Code: type
+   `! gh auth login --web --git-protocol https`). It prints a one-time code and opens the browser,
+   where they paste the code and approve. Then `gh auth setup-git`, so the background sync can push.
+4. **Create the repository and push.** Ask the name; recommend `ai-brain`. Then, inside the brain:
+   ```bash
+   gh repo create <name> --private --source . --remote origin --push
+   ```
+   Always `--private`: the brain holds names, goals and work details.
+5. **Sync.** Nothing to install: the background job sees the new `origin` and from now on pushes
+   after every save. Check it: `git status -sb` shows `main...origin/main` with nothing ahead.
+   On macOS `python3 agents/scripts/brain_health.py` reports no unpushed commits.
+6. Give them the link (`gh repo view --json url -q .url`) and one line on the second computer:
+   clone their repo and ask the agent there to "run setup.sh in my brain".
+

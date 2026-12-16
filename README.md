@@ -46,10 +46,11 @@ Open the AI agent you already use (Claude Code, T3, Codex, Gemini CLI…) and te
 
 > Install my AI brain following https://github.com/Evobaso-J/ai-brain-template/blob/main/INSTALL.md
 
-The agent follows [`INSTALL.md`](INSTALL.md): it asks your language, gets a copy of the brain
-(a private GitHub repo if you have one, otherwise a local folder), asks which parts of the
-computer it may look at, interviews you about your work for ~15 minutes, proposes the brain's
-shape and, after your yes, writes it and runs `setup.sh`. GitHub is optional.
+The agent follows [`INSTALL.md`](INSTALL.md): it asks your language, copies the brain into a local
+folder, asks which parts of the computer it may look at, interviews you about your work for
+~15 minutes, proposes the brain's shape and, after your yes, writes it and runs `setup.sh`.
+At the end it offers a private GitHub copy for backup and sync, and walks you through the
+account, the repository and the sync step by step. GitHub is optional.
 
 ### Manual install
 
