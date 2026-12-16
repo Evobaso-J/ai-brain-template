@@ -46,11 +46,8 @@ for attempt in 1 2; do
   log "invoking agent (attempt $attempt/2)"
   printf '%s' "$PROMPT" | bash "$SCRIPTS/run_agent.sh" >"$REPORT" 2>>"$LOG"
   STATUS=$?
-  if [[ $STATUS -eq 127 ]]; then
-    log "SKIP: no agent client on PATH ($PATH)."
-    rm -f "$REPORT"
-    exit 0
-  fi
+  # no client (127) or configured client missing (3): retrying cannot help
+  [[ $STATUS -eq 127 || $STATUS -eq 3 ]] && break
   [[ $STATUS -eq 0 ]] && break
   log "attempt $attempt failed (exit $STATUS)"
   [[ $attempt -eq 1 ]] && sleep 60

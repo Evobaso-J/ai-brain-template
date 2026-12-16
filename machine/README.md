@@ -28,7 +28,7 @@ the clients it finds:
 | Gemini CLI | `~/.gemini/GEMINI.md` | `~/.agents/skills/` |
 | Copilot CLI | `~/.copilot/copilot-instructions.md` | `~/.agents/skills/` |
 | OpenCode | `~/.config/opencode/AGENTS.md` | `~/.agents/skills/` |
-| Cursor | not linked: add it in Cursor's rules settings by hand | `~/.agents/skills/` |
+| Cursor | not linked: add it in Cursor's rules settings by hand | `~/.agents/skills/` (unverified) |
 
 Optional, add your own (every step skips a missing file):
 

@@ -55,7 +55,7 @@ Loading levels:
 | `work/`        | Projects, tools, decisions and playbooks, tailored to your role |
 | `packs/`       | Optional role packs, for example `engineering` with code review and PR skills |
 | `agents/`      | Automation scripts                                  |
-| `skills/`      | Workflow skills such as `/eod` and `/pickup`, linked into `~/.agents/skills/` and `~/.claude/skills/` |
+| `skills/`      | Workflow skills such as `/eod` and `/pickup`, linked into each installed client's skills folder |
 | `hooks/`       | Claude Code hook scripts, linked into `~/.claude/hooks/` |
 | `machine/`     | Machine config: the global instructions file, the settings the brain owns, CLI tools. See [machine/README.md](machine/README.md) |
 

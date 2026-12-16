@@ -61,6 +61,8 @@ install_plist "com.ai-brain.watch-and-push" "<?xml version=\"1.0\" encoding=\"UT
 
 # Weekday 18:00 end-of-day snapshot. Later than this and the laptop is often already shut,
 # which is exactly the case this job exists to cover. It skips itself when /eod was run by hand.
+# Only when a client can run it headless (setup.sh writes the file).
+if [ -s "$HOME/.config/ai-brain/agent" ]; then
 EOD_LOG="$SCRIPTS/eod.log"
 install_plist "com.ai-brain.eod" "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
 <!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">
@@ -94,6 +96,7 @@ install_plist "com.ai-brain.eod" "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
   <string>$EOD_LOG</string>
 </dict>
 </plist>"
+fi
 
 # Friday 09:00 cleanup of worktrees whose PR is merged/closed. Deterministic, no claude.
 # Engineering pack only: the script exists once packs/engineering is installed.
@@ -169,9 +172,11 @@ echo ""
 echo "Repo:  $REPO"
 echo "Agent: watch-and-push (pull + push on every edit, 30s debounce)"
 echo "Log:   $LOG"
-echo "Agent: eod (/eod --auto -> operations/streams, Mon-Fri 18:00)"
-echo "Log:   $EOD_LOG"
-echo "       safety net for the days /eod was not run by hand; /pickup reads what it writes"
+if [ -s "$HOME/.config/ai-brain/agent" ]; then
+  echo "Agent: eod (/eod --auto with $(cat "$HOME/.config/ai-brain/agent") -> operations/streams, Mon-Fri 18:00)"
+  echo "Log:   $EOD_LOG"
+  echo "       safety net for the days /eod was not run by hand; /pickup reads what it writes"
+fi
 if [ -f "$SCRIPTS/worktree_cleanup.sh" ]; then
   echo "Agent: worktree-cleanup (remove worktrees with merged/closed PR, Fri 09:00)"
   echo "Log:   $WT_LOG"

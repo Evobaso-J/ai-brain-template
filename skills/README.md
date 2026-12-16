@@ -1,6 +1,6 @@
 # skills/
 
-Personal sub-skills. Each skill lives in its own subdirectory with a `SKILL.md` file using the Agent Skills frontmatter format (`name`, `description`, optional `version`). `setup.sh` links them into `~/.agents/skills/` (read by Codex, Gemini CLI, Copilot CLI, Cursor and OpenCode) and, if Claude Code is installed, into `~/.claude/skills/`, so your agent finds them from any directory.
+Personal sub-skills. Each skill lives in its own subdirectory with a `SKILL.md` file using the Agent Skills frontmatter format (`name`, `description`, optional `version`). `setup.sh` links them into `~/.claude/skills/` if Claude Code is installed, and into `~/.agents/skills/` if Codex, Gemini CLI, Copilot CLI, Cursor or OpenCode is (they all read that folder), so your agent finds them from any directory.
 
 Examples of what belongs here: personal CLI helpers, domain translators, workflow macros, slash-command shortcuts.
 
@@ -20,7 +20,7 @@ engineering pack ([`packs/README.md`](../packs/README.md)).
 
 ## How sync works
 
-`agents/scripts/sync_skills.sh` (run by `setup.sh`) links two kinds of skills into `~/.agents/skills/`, and into `~/.claude/skills/` when Claude Code is installed:
+`agents/scripts/sync_skills.sh` (run by `setup.sh`) links two kinds of skills into `~/.claude/skills/` when Claude Code is installed, and into `~/.agents/skills/` when another supported client is:
 
 1. **Local skills** — every non-empty `skills/<name>/` directory is symlinked as `<skills dir>/<name>`. If a skills dir is itself a symlink to this directory, there is nothing to link and that dir is skipped.
 2. **External skills** — each row in [`external.tsv`](external.tsv) is either a git repo (cloned into `~/.cache/ai-brain/skills/<name>/`, refreshed on every run) or a `local:<path>` already on the machine. The file header documents both row formats.

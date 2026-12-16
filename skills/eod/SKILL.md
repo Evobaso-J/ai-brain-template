@@ -13,8 +13,8 @@ next step is. Sessions are not resumed: what matters ends up in the file.
 `/pickup` reads exactly what this skill writes.
 
 **Client support:** reading session transcripts (Step 1 and 1b) currently works only with Claude
-Code, which stores them in `~/.claude/projects/`. With another client, build the streams from
-git, PRs, the tracker and the existing stream files.
+Code, which stores them in `~/.claude/projects/`. With another client, update the existing stream files from
+git, PRs and the tracker. Without transcripts no new stream is discovered, also in `--auto`.
 
 Modes: interactive (default) and `--auto` (the 18:00 launchd job, `agents/scripts/eod_snapshot.sh`;
 no questions).

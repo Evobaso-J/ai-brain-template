@@ -1,6 +1,7 @@
 # My AI Brain
 
-<!-- This file is ~/.claude/CLAUDE.md (a symlink made by setup.sh), loaded in every session.
+<!-- This is the global instructions file: setup.sh links it into every installed agent client
+     (~/.claude/CLAUDE.md, ~/.codex/AGENTS.md, ~/.gemini/GEMINI.md…), loaded in every session.
      setup.sh fills in the brain path on the first run. Edit freely: the rules below are examples. -->
 
 My personal context OS lives at: `{{REPO}}/`

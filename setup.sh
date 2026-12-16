@@ -25,6 +25,10 @@ if [ ! -s "$HOME/.config/ai-brain/agent" ]; then
     if command -v "$c" >/dev/null 2>&1; then echo "$c" > "$HOME/.config/ai-brain/agent"; break; fi
   done
 fi
+if [ ! -s "$HOME/.config/ai-brain/agent" ]; then
+  echo "==> WARN: no client here can run scheduled jobs (needs claude, codex, gemini or copilot):"
+  echo "         the end-of-day snapshot is not scheduled"
+fi
 
 # 2. ~/.claude/CLAUDE.md is a symlink to machine/claude/CLAUDE.md, made by
 #    sync_machine.sh in step 8. A real file already there gets a warn: hand it

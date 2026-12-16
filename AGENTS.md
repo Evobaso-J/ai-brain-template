@@ -86,7 +86,7 @@ on the spot. So save the stream file whenever one of these happens. Don't wait t
    `checkpoint stream <id>: <the signal>`.
 2. The fork writes only `operations/streams/<id>.md` (personal: `operations/personal/streams/<id>.md`).
    It uses the frontmatter and sections of `skills/eod/SKILL.md` step 2, with `source: checkpoint`
-   and `session_id` = the current session. It asks no questions: on a new stream, `objective`
+   and `session_id` = the current session if your client exposes it, otherwise empty. It asks no questions: on a new stream, `objective`
    and `stop_if` come from the capacity gate; if the gate did not run, it applies the `--auto`
    rule of `/eod` step 2 (objective from the issue's tracker project, else `none`; `stop_if` empty).
 3. If the file exists, the fork updates the fields and adds new facts. It never overwrites a

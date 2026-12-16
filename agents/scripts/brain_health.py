@@ -192,7 +192,8 @@ def main():
         "watcher": check_watcher(repo, now),
         "push": check_push(repo, now),
         "sync.log": sync_problems,
-        "eod": check_eod(eod_log, today),
+        # no supported headless client: no eod job, no log, nothing to check
+        "eod": check_eod(eod_log, today) if eod_log.exists() or (agents_dir / "com.ai-brain.eod.plist").exists() else [],
         # engineering pack only: no job and no log means nothing to check
         "cleanup": check_cleanup(wt_log, today) if wt_log.exists() or (agents_dir / "com.ai-brain.worktree-cleanup.plist").exists() else [],
         "symlinks": check_symlinks(claude_dir, client_home),
@@ -220,6 +221,8 @@ def self_test():
         t = Path(tmp)
         (t / "claude" / "commands").mkdir(parents=True)
         (t / "claude" / "commands" / "gone.md").symlink_to(t / "missing.md")
+        (t / ".agents" / "skills").mkdir(parents=True)
+        (t / ".agents" / "skills" / "gone").symlink_to(t / "missing-skill")
         (t / "sync.log").write_text("old line\n")
         (t / "eod.log").write_text("[2026-11-11 18:02:45] done: 17 stream\n")
         (t / "wt.log").write_text("[2026-11-01 09:00:00] done: 3 removed\n")
@@ -239,7 +242,7 @@ def self_test():
         assert "sync.log: 1 errors" in joined, joined
         assert "eod: no completed run on 2026-11-12" in joined, joined
         assert "worktree-cleanup: last completed run 2026-11-01" in joined, joined
-        assert "1 dangling symlinks" in joined, joined
+        assert "2 dangling symlinks" in joined, joined
         assert "com.ai-brain.selftest-ghost is not loaded" in joined, joined
         # and a third run with nothing new in sync.log must not report it again
         main()
