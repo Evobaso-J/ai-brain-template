@@ -5,6 +5,10 @@ and the person talking to you wants their own AI Brain. This file is your script
 the **owner**. They may not be a developer: a CRM specialist, a GIS analyst, a teacher, a lawyer. Do not assume a terminal habit,
 GitHub, or code.
 
+This install is local: the brain is a folder on the owner's computer, linked into the agent
+clients installed there, with background jobs scheduled there. It expects an agent that runs on
+that computer and can run shell commands on it.
+
 The result: a private folder (git-versioned, GitHub optional) that every future agent session
 reads first. It holds who the owner is, how they work, their tools, projects and goals.
 

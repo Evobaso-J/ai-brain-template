@@ -6,8 +6,14 @@ task needs. Your agent installs it by interviewing you.
 
 ## Quick start
 
-Open the AI agent you already use, such as Claude Code, Codex, Gemini CLI, Copilot CLI, Cursor or
-OpenCode, and tell it:
+The brain is installed on your computer and lives there. It is a folder on your disk, which agents
+on the same computer read and update. Background jobs on that computer commit changes to it and
+save your day. So install it from an agent that runs on your computer and can run commands there:
+Claude Code (in a terminal, an editor or the Code tab of the Claude desktop app), Codex, Gemini
+CLI, Copilot CLI, Cursor or OpenCode. A chat that cannot run commands on your computer, such as
+the Chat tab of the Claude desktop app or claude.ai, cannot install it and does not read it.
+
+Open that agent and tell it:
 
 ```text
 Install my AI brain following https://github.com/Evobaso-J/ai-brain-template/blob/main/INSTALL.md
