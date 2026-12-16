@@ -1,0 +1,2 @@
+# LF everywhere: a CRLF checkout (Git for Windows default) breaks every .sh with $'\r'
+* text=auto eol=lf

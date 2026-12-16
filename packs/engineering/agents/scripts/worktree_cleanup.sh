@@ -1,6 +1,6 @@
 #!/bin/bash
 # Weekly cleanup of git worktrees whose work is done.
-# Installed as launchd job com.ai-brain.worktree-cleanup by setup_launchd.sh (Friday 09:00).
+# Installed as job `worktree-cleanup` by setup_jobs.sh (Friday 09:00).
 # By hand: bash agents/scripts/worktree_cleanup.sh --dry-run
 #
 # A worktree is removed only when ALL of these hold:
@@ -107,5 +107,8 @@ log "done: ${#REMOVED[@]} $([[ $DRY -eq 1 ]] && echo "would be ")removed, $KEPT_
 if [[ $DRY -eq 0 ]]; then
   msg="${#REMOVED[@]} worktrees removed"
   [[ $KEPT_DIRTY -gt 0 ]] && msg="$msg, $KEPT_DIRTY kept (uncommitted changes)"
-  osascript -e "display notification \"$msg\" with title \"Worktree cleanup\" subtitle \"see worktree_cleanup.log\"" 2>/dev/null
+  # run from packs/ before install, the adapter is not next to it: skip the notification
+  if source "$(dirname "$0")/os/detect.sh" 2>/dev/null; then
+    os_notify "Worktree cleanup" "$msg" "see worktree_cleanup.log"
+  fi
 fi

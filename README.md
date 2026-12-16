@@ -77,11 +77,11 @@ bash setup.sh
 
 `setup.sh` does the following:
 
-1. Looks for the agent clients it supports (`claude`, `codex`, `gemini`, `copilot`, `opencode`, `cursor`) and configures only the ones it finds. It installs no AI client: if it finds none, it stops with an error. The first one it finds among `claude`, `codex`, `gemini` and `copilot` goes into `~/.config/ai-brain/agent`, the client the scheduled jobs run with; edit that file to switch.
+1. Looks for the agent clients it supports (`claude`, `codex`, `gemini` or its successor `agy`, `copilot`, `opencode`, `cursor`) and configures only the ones it finds. It installs no AI client: if it finds none, it stops with an error. The first one it finds among `claude`, `codex`, `gemini`, `agy` and `copilot` goes into `~/.config/ai-brain/agent`, the client the scheduled jobs run with; edit that file to switch.
 2. Fills in the brain path in the global instructions file, `machine/claude/CLAUDE.md`. Step 8 links that file into each client it found (for example `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`; full list in [machine/README.md](machine/README.md)), so your agent finds the brain from any terminal and reads `SKILL.md` first. Any edit to a linked file is an edit in the repo, and the watcher commits it. Setup never overwrites an existing real file there. It warns instead, and `bash agents/scripts/sync_machine.sh --adopt <path>` hands that file over and keeps a backup.
 3. If Claude Code is installed, merges the keys the brain owns into `~/.claude/settings.json`: repo permissions, plugins, marketplaces, the status line and hook wiring. It never touches personal preferences such as `model`, `effortLevel` or `skillOverrides`. The list is in `machine/claude/settings-owned.json`.
 4. Installs `fswatch` on macOS or `inotify-tools` on Linux for the sync watcher.
-5. Sets up automatic git sync, with launchd on macOS and systemd on Linux. It commits on every edit and pushes only if the brain has a remote. On macOS it also schedules the end-of-day snapshot and the daily health check, plus the weekly worktree cleanup if the engineering pack is installed. See `agents/AGENTS.md`.
+5. Sets up automatic git sync. It commits on every edit and pushes only if the brain has a remote. On macOS it also schedules the end-of-day snapshot and the daily health check, plus the weekly worktree cleanup if the engineering pack is installed; Linux gets the sync only, for now. The jobs are declared once in `agents/scripts/setup_jobs.sh`, and an OS adapter in `agents/scripts/os/` installs them with the machine's scheduler (launchd on macOS, systemd on Linux). Windows is not supported yet. See `agents/AGENTS.md`.
 6. Symlinks the skills in `skills/`, and the ones listed in `skills/external.tsv`, into `~/.claude/skills/` if Claude Code is installed, and into `~/.agents/skills/` if a client that reads it is installed (Codex, Gemini CLI, Copilot CLI, Cursor, OpenCode).
 7. If Claude Code is installed, symlinks the hook scripts into `~/.claude/hooks/`.
 8. Deploys `machine/`. See [machine/README.md](machine/README.md).
@@ -103,7 +103,7 @@ The repo syncs on every edit:
 | --------------- | ----------------------------------------------- |
 | File edit, after 30 seconds without further edits | `git pull --rebase --autostash`, then commit, then push. Without a remote, commit only. |
 
-One daemon, `watch_and_push.sh`, runs through launchd on macOS or systemd on Linux. It logs to `agents/scripts/sync.log`.
+One daemon, `watch_and_push.sh`, runs as the `watch-and-push` job: launchd on macOS, systemd on Linux. It logs to `agents/scripts/sync.log`.
 
 ### Prerequisites
 
