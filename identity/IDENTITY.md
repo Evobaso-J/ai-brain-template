@@ -21,4 +21,9 @@
 - bio-variants.md is the single source of truth for bios — never improvise a bio from scratch.
 - Do not repeat identity information back unless asked — use it silently to calibrate responses.
 - Proficiency signals come from engineering/stack.jsonl — cross-reference when writing technical content.
+
+- **Save when**: a positioning choice changes; a voice pattern is confirmed by how a published post
+  performed; a bio variant actually gets used somewhere.
+- **Don't save**: a one-off phrasing, a draft, or an adjective about you that does not come from
+  something you did.
 </instructions>

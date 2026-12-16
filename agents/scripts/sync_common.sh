@@ -1,5 +1,5 @@
 #!/bin/bash
-# Shared sync functions — sourced by all sync scripts.
+# Shared sync functions — sourced by watch_and_push.sh (its only consumer).
 # Do not execute directly.
 
 SYNC_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -21,11 +21,20 @@ sync_acquire_lock() {
 
 sync_pull() {
   cd "$SYNC_REPO" || return 1
-  if git pull --rebase --autostash origin main >> "$SYNC_LOG" 2>&1; then
+  local out
+  if out="$(git pull --rebase --autostash origin main 2>&1)"; then
+    echo "$out" >> "$SYNC_LOG"
     sync_log "pull: ok"
   else
+    echo "$out" >> "$SYNC_LOG"
     git rebase --abort 2>/dev/null
-    sync_log "pull: CONFLICT — rebase aborted, local commits preserved"
+    # Until 2026-11-13 every failure was logged as CONFLICT: 279 of 355 were
+    # the network being down, which hid the real conflicts among them.
+    if grep -qE 'Could not resolve host|Failed to connect|Connection timed out|Operation timed out|Could not read from remote|unable to access' <<< "$out"; then
+      sync_log "pull: NETWORK — remote unreachable, will retry on the next sync"
+    else
+      sync_log "pull: CONFLICT — rebase aborted, local commits preserved"
+    fi
     return 1
   fi
 }
@@ -34,8 +43,10 @@ sync_push() {
   local msg="${1:-sync: auto $(date '+%Y-%m-%d %H:%M')}"
   cd "$SYNC_REPO" || return 1
 
-  # Pull first
-  sync_pull
+  # Pull first. On failure still commit locally (nothing is lost while
+  # offline), but do not push on top of a pull that did not land.
+  local pulled=1
+  sync_pull || pulled=0
 
   # Stage everything
   git add -A
@@ -47,6 +58,10 @@ sync_push() {
   fi
 
   git commit -m "$msg" >> "$SYNC_LOG" 2>&1
+  if [ "$pulled" = 0 ]; then
+    sync_log "push: skipped — pull failed, committed locally"
+    return 1
+  fi
   if git push origin main >> "$SYNC_LOG" 2>&1; then
     sync_log "push: ok"
   else

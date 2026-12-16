@@ -68,7 +68,12 @@ Developer relationship management: contacts, interactions, and relationship tier
 
 <instructions>
 - Never add a contact without recording how you met — context decays fast.
-- Action items from interactions should be tracked in operations/todos.md too if they're commitments.
+- Action items from interactions should be tracked as streams in operations/streams/ too if they're commitments.
 - Stale = inner circle not contacted in 2+ weeks, active in 6+ weeks, network in 4+ months.
 - Interactions are append-only — never modify past entries.
+
+- **Save when**: you learn someone's role, ownership or decision power — typically when you had to
+  ask two people to find out; an exchange changes what you will ask next time; a commitment is
+  made or received.
+- **Don't save**: small talk; what the org chart or HR tool already answers.
 </instructions>

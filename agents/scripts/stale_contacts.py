@@ -13,6 +13,7 @@ Thresholds:
 Usage: python agents/scripts/stale_contacts.py
 """
 
+import sys
 import json
 import os
 from datetime import datetime, timedelta
@@ -63,6 +64,9 @@ def main():
     for c in unique:
         circle = c.get("circle", "")
         if circle not in THRESHOLDS:
+            # A typo'd tier used to drop the contact silently (9 "work" contacts, 2026-11-13).
+            if circle != "dormant":
+                print(f"WARN: {c.get('name', '?')} has unknown circle {circle!r} — skipped", file=sys.stderr)
             continue
         threshold = THRESHOLDS[circle]
         age = days_since(c.get("last_contact", ""))

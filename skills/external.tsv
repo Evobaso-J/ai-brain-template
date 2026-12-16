@@ -1,0 +1,14 @@
+# External skills referenced by brain-sync.
+# Two row formats:
+#   1. Git-cloned:  <name>\t<repo-url>\t<ref>[\t<subpath>]
+#      <subpath>: optional dir inside the repo holding SKILL.md (link target).
+#      Cloned into ~/.cache/ai-brain/skills/<name>/ then symlinked into
+#      ~/.claude/skills/<name>. On each brain-sync re-run the cache is
+#      fetched and synced to the latest of <ref> (branch → reset --hard
+#      origin/<ref>; tag/sha → checkout). Network/auth failures keep the
+#      stale cache and emit a `warn`.
+#   2. Local path:  <name>\tlocal:<path>\t-
+#      No clone, no cache. ~/.claude/skills/<name> is symlinked directly
+#      to <path> (which must already exist on the machine). Use this for
+#      skills installed by other tooling (e.g. ~/.agents/skills/).
+# my-skill	https://github.com/<owner>/<repo>.git	main	skills/my-skill

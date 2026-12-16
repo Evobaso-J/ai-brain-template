@@ -61,6 +61,11 @@ Hub for all content creation: blog posts, technical threads, conference talks, o
 - Append to ideas.jsonl rather than overwriting — history is valuable for pattern analysis.
 - Never publish without a voice check — validate tone before finalizing.
 - Format values: thread / post / talk / oss-doc / newsletter
-- Priority follows P0–P3 from AGENT.md.
+- Priority follows P0–P3 from AGENTS.md.
 - drafts/ filenames: YYYY-MM-DD-kebab-title.md
+
+- **Save when**: an idea comes back to mind a second time; a post is published (with its
+  metrics); a hook or a format worked and you can say why.
+- **Don't save**: the same idea reworded — update the existing entry; ideas that already live
+  inside a draft.
 </instructions>

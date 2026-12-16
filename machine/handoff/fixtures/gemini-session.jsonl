@@ -1,0 +1,7 @@
+{"sessionId": "s-1", "projectHash": "h", "startTime": "2026-01-01T00:00:00Z", "kind": "main"}
+{"id": "g1", "timestamp": "t", "type": "user", "content": [{"text": "Hello there"}]}
+{"$set": {"lastUpdated": "t"}}
+{"id": "g2", "timestamp": "t", "type": "gemini", "content": "Hi, how can I help?"}
+{"id": "g3", "timestamp": "t", "type": "gemini", "content": "Running a command.", "toolCalls": [{"id": "tc1", "name": "run_shell_command", "args": {"command": "pwd"}, "status": "success", "result": [{"functionResponse": {"name": "run_shell_command", "response": {"output": "/work"}}}]}]}
+{"id": "g4", "timestamp": "t", "type": "user", "content": "Thanks"}
+{"$set": {"lastUpdated": "t2"}}

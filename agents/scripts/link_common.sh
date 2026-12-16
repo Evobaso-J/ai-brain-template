@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# Shared symlink-deployment helpers — sourced by all link scripts.
+# Do not execute directly.
+#
+# Deliberately NOT part of sync_common.sh: that file is the daemon's private
+# library (watch_and_push.sh is its only consumer), it sets SYNC_REPO from
+# BASH_SOURCE at source time, and it does not run under `set -euo pipefail`.
+# Mixing the two would give every link script two competing notions of "repo
+# root" that are usually equal — the worst kind of bug — and would put link
+# churn on the critical path of the thing that makes the repo durable.
+#
+# Contract shared by every caller: one-way (brain -> machine), idempotent,
+# never overwrites an existing entry that we did not create.
+#
+
+# Resolve the brain root: explicit argument, then the path recorded in the
+# global CLAUDE.md, then the conventional location.
+link_resolve_brain() {
+  local brain="${1:-}"
+  if [ -z "$brain" ]; then
+    # CLAUDE.md writes the path as ~/projects/ai-brain: keep the ~ and expand it.
+    brain="$(grep -oE '~?/[A-Za-z0-9._/-]*ai-brain' "$HOME/.claude/CLAUDE.md" 2>/dev/null | head -1 || true)"
+    brain="${brain/#\~/$HOME}"
+    brain="${brain:-$HOME/projects/ai-brain}"
+  fi
+  printf '%s\n' "$brain"
+}
+
+# Resolve one level of symlink. Avoids `realpath -m`, absent on stock macOS.
+link_resolve_path() {
+  if [ -L "$1" ]; then readlink "$1"; else printf '%s\n' "$1"; fi
+}
+
+link_init() {
+  LINK_LINKED=0
+  LINK_OK=0
+  LINK_SKIPPED=0
+  LINK_WARNED=0
+}
+
+# link_one <src> <target> [label]
+# The ONLY place in the repo that calls `ln -s`.
+link_one() {
+  local src="$1" target="$2" label="${3:-}"
+  local name; name="$(basename "$target")"
+  # Suffix with a separating space only when there is a label, so output stays
+  # byte-identical to the pre-refactor scripts.
+  local suffix=""
+  if [ -n "$label" ]; then suffix=" $label"; fi
+
+  # Guard (a): never link something that is not there. A dangling symlink under
+  # skills/ makes watch_and_push.sh abort every push until someone notices.
+  if [ ! -e "$src" ]; then
+    echo "warn   $name (source missing: $src — skipping)"
+    LINK_WARNED=$((LINK_WARNED + 1))
+    return 0
+  fi
+
+  # Guard (b): never link a path to itself. ~/.claude/skills is a symlink to
+  # <brain>/skills, so for a local skill the "target" resolves to the source
+  # and `ln -s` would create a self-reference inside the tracked repo — which
+  # is how skills/exodia ended up committed as an absolute-path symlink.
+  #
+  # Scoped to the same-path case on purpose. A target that merely sits inside
+  # the brain is legitimate and load-bearing: that is exactly where an
+  # external skill's symlink has to go for Claude Code to find it. Those are
+  # kept out of git by .gitignore, not by refusing to create them.
+  local tdir; tdir="$(link_resolve_path "$(dirname "$target")")"
+  if [ "$tdir/$name" = "$(link_resolve_path "$src")" ]; then
+    echo "skip   $name (already in place — source and target are the same path)"
+    LINK_SKIPPED=$((LINK_SKIPPED + 1))
+    return 0
+  fi
+
+  # Guard (c): the parent may not exist yet on a fresh machine
+  # (~/.claude/commands, ~/.claude/scripts).
+  mkdir -p "$(dirname "$target")"
+
+  if [ -L "$target" ] && [ "$(readlink "$target")" = "$src" ]; then
+    echo "ok     $name$suffix"
+    LINK_OK=$((LINK_OK + 1))
+  elif [ -e "$target" ] || [ -L "$target" ]; then
+    echo "warn   $name (exists, not managed — left alone)"
+    LINK_WARNED=$((LINK_WARNED + 1))
+  else
+    ln -s "$src" "$target"
+    echo "linked $name$suffix"
+    LINK_LINKED=$((LINK_LINKED + 1))
+  fi
+}
+
+# link_dir_files <srcdir> <targetdir> [--executable-only] [--glob PATTERN]
+# Per-file linking, always. Never symlink a whole directory into ~/.claude:
+# that is how the brain-self-reference trap gets recreated in a new place.
+link_dir_files() {
+  local srcdir="$1" targetdir="$2"; shift 2
+  local exec_only=0 glob='*'
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --executable-only) exec_only=1; shift ;;
+      --glob) glob="$2"; shift 2 ;;
+      *) echo "warn   link_dir_files: unknown option $1" >&2; shift ;;
+    esac
+  done
+
+  [ -d "$srcdir" ] || { echo "skip   $(basename "$srcdir") (no $srcdir directory)"; LINK_SKIPPED=$((LINK_SKIPPED + 1)); return 0; }
+
+  local had=0 src name
+  shopt -s nullglob
+  for src in "$srcdir"/$glob; do
+    [ -f "$src" ] || continue
+    had=1
+    name="$(basename "$src")"
+    if [ "$exec_only" -eq 1 ] && [ ! -x "$src" ]; then
+      echo "skip   $name (not executable — chmod +x in the brain to enable)"
+      LINK_SKIPPED=$((LINK_SKIPPED + 1))
+      continue
+    fi
+    link_one "$src" "$targetdir/$name"
+  done
+  shopt -u nullglob
+  [ "$had" -eq 1 ] || echo "skip   $(basename "$srcdir") (no matching files)"
+}
+
+link_summary() {
+  echo
+  echo "Summary: linked=$LINK_LINKED ok=$LINK_OK skipped=$LINK_SKIPPED warned=$LINK_WARNED"
+}

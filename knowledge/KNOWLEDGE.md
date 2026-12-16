@@ -69,4 +69,9 @@ Common: `typescript`, `javascript`, `rust`, `go`, `python`, `react`, `node`, `po
 - notes/ files are quick-capture, no structure required.
 - research/ files are synthesized, link back to bookmarks by ID.
 - Cross-reference with content/ideas.jsonl — bookmarks often trigger content ideas.
+
+- **Save when**: a link you will want back by searching for a symptom or tag, with `why_saved`
+  saying which question it answers; research synthesized from at least two sources.
+- **Don't save**: what you would find on a search engine faster than in here; a link read, used
+  and closed.
 </instructions>

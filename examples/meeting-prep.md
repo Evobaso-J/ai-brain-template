@@ -26,7 +26,7 @@ Surface the last 2–3 interactions: what was discussed, sentiment, and open act
 
 ## Step 3: Check open action items
 
-Any items from past meetings that were never logged as done? Check `operations/todos.md` for tasks referencing this contact.
+Any items from past meetings that were never logged as done? Check `operations/streams/` for streams referencing this contact.
 
 ## Step 4: Generate a brief
 
@@ -50,7 +50,7 @@ Append to `network/interactions.jsonl`:
 {"id": "ix_20260401_110000", "contact_id": "ct_...", "contact_name": "...", "date": "2026-04-01", "type": "call", "summary": "...", "action_items": ["..."], "sentiment": "positive"}
 ```
 
-Add action items to `operations/todos.md` with appropriate priority.
+Turn action items into streams in `operations/streams/` with an objective from `operations/goals.yaml`.
 
 ---
 
