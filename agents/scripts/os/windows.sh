@@ -85,3 +85,17 @@ os_notify() {
 }
 
 os_vscode_dir() { echo "$(cygpath -u "$APPDATA")/Code/User"; }
+
+# Windows Terminal if present, else a console window running Git Bash. CMD must not contain
+# double quotes: cmd.exe's `start` re-parses them (open_session.sh passes `bash SCRIPT`).
+os_open_terminal() {
+  local line bash
+  printf -v line 'cd %q && %s; exec bash' "$1" "$2"
+  bash="$(cygpath -w "$(command -v bash)")"
+  if command -v wt.exe >/dev/null 2>&1; then
+    # wt splits its command line on ';': escape it so CMD reaches bash whole
+    wt.exe -w 0 new-tab "$bash" -lc "${line//;/\\;}"
+  else
+    cmd //c start "" "$bash" -lc "$line"
+  fi
+}

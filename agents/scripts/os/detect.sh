@@ -16,7 +16,10 @@
 #   os_jobs_status             one line per installed job: NAME LOADED(yes|no) LAST_EXIT(n|-) RUNNING(yes|no)
 #   os_notify TITLE MSG SUB    desktop notification; silent no-op where there is none
 #   os_vscode_dir              VS Code user settings directory
-# Adding an OS = one new file here with these six functions.
+#   os_open_terminal CWD CMD   run shell command CMD in CWD in a new terminal tab or window, which
+#                              stays open on a shell after CMD exits; returns 1 when there is no terminal.
+#                              Keep CMD simple (e.g. `bash SCRIPT`): Windows re-parses quotes in it.
+# Adding an OS = one new file here with these seven functions.
 # Shared helper, not per OS: brain_python prints the Python interpreter to use.
 
 case "$(uname -s)" in
@@ -33,6 +36,7 @@ if [ "$BRAIN_OS" = unsupported ]; then
   os_jobs_status()  { :; }
   os_notify()       { :; }
   os_vscode_dir()   { :; }
+  os_open_terminal() { echo "no terminal support on $(uname -s): run it by hand: cd $1 && $2" >&2; return 1; }
 else
   # shellcheck source=/dev/null
   source "$(dirname "${BASH_SOURCE[0]}")/$BRAIN_OS.sh"

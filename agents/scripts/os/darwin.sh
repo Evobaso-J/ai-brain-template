@@ -104,3 +104,39 @@ os_notify() {
 }
 
 os_vscode_dir() { echo "$HOME/Library/Application Support/Code/User"; }
+
+_darwin_has_iterm() { [ -d /Applications/iTerm.app ] || [ -d "$HOME/Applications/iTerm.app" ]; }
+
+# iTerm: a new tab in the current window (fallback: a new window), command typed once the shell
+# is at its prompt (typed earlier, the line editor eats it). Terminal.app otherwise.
+os_open_terminal() {
+  local cwd="$1" cmd q
+  printf -v cmd 'cd %q && %s' "$cwd" "$2"
+  q="${cmd//\\/\\\\}"; q="${q//\"/\\\"}"
+  if _darwin_has_iterm; then
+    osascript <<OSA
+tell application "iTerm"
+  activate
+  try
+    tell current window to set newTab to (create tab with default profile)
+    set s to current session of newTab
+  on error
+    create window with default profile
+    set s to current session of current window
+  end try
+  repeat 100 times
+    try
+      if is at shell prompt of s then exit repeat
+    on error
+      delay 1.0
+      exit repeat
+    end try
+    delay 0.05
+  end repeat
+  tell s to write text ((character id 21) & "$q")
+end tell
+OSA
+  else
+    osascript -e 'tell application "Terminal" to activate' -e "tell application \"Terminal\" to do script \"$q\""
+  fi
+}

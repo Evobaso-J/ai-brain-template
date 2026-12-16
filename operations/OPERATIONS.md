@@ -143,10 +143,12 @@ The terminal does not survive a reboot, the brain does. So the day gets saved as
 stream files, and the morning reopens them.
 
 1. `/eod` at the end of the day — rebuilds the streams from the agent session transcripts
-   (Claude Code only for now: `~/.claude/projects/`), git, open PRs and the issue tracker if connected, and writes
+   (Claude Code, Codex, Gemini CLI and Copilot CLI, read by `agents/scripts/sessions.py`), git, open PRs and the issue tracker if connected, and writes
    `streams/<id>.md` with recap, `next_step` and `session_id`.
 2. `/pickup` the morning after — opens one terminal window per stream in its `cwd` and starts
-   the agent on a recap of that task (Claude Code in iTerm only for now).
+   the agent recorded in the stream (`client:`) on a recap of that task, through
+   `agents/scripts/open_session.sh` (iTerm or Terminal on macOS, the first terminal found on Linux,
+   Windows Terminal or a console window on Windows).
 3. The `eod` background job (Mon-Fri 18:00, macOS and Linux) runs `/eod --auto` when the day was not
    closed by hand. It skips itself if it was.
 4. `/eod` never publishes and never touches a branch.

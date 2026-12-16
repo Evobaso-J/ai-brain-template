@@ -3,7 +3,7 @@
 # Installed as job `eod` by setup_jobs.sh (Mon-Fri 18:00).
 #
 # Runs the eod skill in auto mode, headless, through run_agent.sh (the owner's agent client):
-# rebuilds the day's streams from the session transcripts (Claude Code only for now), git, open PRs and (optionally) your issue tracker, and writes one file per stream under
+# rebuilds the day's streams from the session transcripts of every client `sessions.py` reads, git, open PRs and (optionally) your issue tracker, and writes one file per stream under
 # operations/streams/. `/pickup` reads those the morning after.
 #
 # It is the safety net, not the main path: the reboot that closes every terminal does not

@@ -41,7 +41,7 @@ case "$AGENT" in
     exec claude -p --output-format text --permission-mode acceptEdits \
       --allowedTools Read Grep Glob "Edit(/$BRAIN/**)" TodoWrite Skill ToolSearch \
         "Bash(git:*)" "Bash(gh:*)" "Bash(sed:*)" "Bash(cat:*)" "Bash(ls:*)" "Bash(mkdir:*)" "Bash(wc:*)" \
-        "Bash(python3 $BRAIN/agents/scripts/stale_brain.py:*)" \
+        "Bash(python3 $BRAIN/agents/scripts/stale_brain.py:*)" "Bash(python3 $BRAIN/agents/scripts/sessions.py:*)" \
       <<<"$PROMPT"
     ;;
   codex)

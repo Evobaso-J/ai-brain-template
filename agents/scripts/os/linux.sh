@@ -144,3 +144,19 @@ os_notify() {
 }
 
 os_vscode_dir() { echo "${XDG_CONFIG_HOME:-$HOME/.config}/Code/User"; }
+
+# First terminal found; the window keeps a shell open after CMD exits.
+os_open_terminal() {
+  local line
+  printf -v line 'cd %q && %s; exec "${SHELL:-bash}"' "$1" "$2"
+  if command -v x-terminal-emulator >/dev/null 2>&1; then
+    setsid x-terminal-emulator -e bash -lc "$line" >/dev/null 2>&1 &
+  elif command -v gnome-terminal >/dev/null 2>&1; then
+    gnome-terminal -- bash -lc "$line"
+  elif command -v konsole >/dev/null 2>&1; then
+    setsid konsole -e bash -lc "$line" >/dev/null 2>&1 &
+  else
+    echo "os_open_terminal: no terminal found (x-terminal-emulator, gnome-terminal, konsole)" >&2
+    return 1
+  fi
+}
