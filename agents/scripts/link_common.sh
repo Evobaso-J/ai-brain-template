@@ -41,6 +41,23 @@ client_present() {
 }
 BRAIN_CLIENTS="claude codex gemini copilot opencode cursor"
 
+# Git Bash on Windows: make `ln -s` create a real NTFS symlink or fail. The MSYS default
+# silently copies, which would fork the brain's files. Native symlinks need Developer Mode.
+case "$(uname -s)" in MINGW*|MSYS*) export MSYS=winsymlinks:nativestrict; LINK_WINDOWS=1 ;; *) LINK_WINDOWS=0 ;; esac
+
+# link_make <src> <target>: ln -s; on Windows without Developer Mode a folder falls back to a
+# junction (no privilege needed), and a file cannot be linked at all.
+link_make() {
+  ln -s "$1" "$2" 2>/dev/null && return 0
+  [ "$LINK_WINDOWS" = 1 ] || { ln -s "$1" "$2"; return; }
+  if [ -d "$1" ]; then
+    cmd //c mklink //J "$(cygpath -w "$2")" "$(cygpath -w "$1")" >/dev/null && return 0
+  fi
+  echo "warn   $(basename "$2") (Windows refused the link: turn on Developer Mode in Settings > System > For developers, then re-run setup.sh)"
+  LINK_WARNED=$((${LINK_WARNED:-0} + 1))
+  return 1
+}
+
 # Resolve one level of symlink. Avoids `realpath -m`, absent on stock macOS.
 link_resolve_path() {
   if [ -L "$1" ]; then readlink "$1"; else printf '%s\n' "$1"; fi
@@ -54,7 +71,7 @@ link_init() {
 }
 
 # link_one <src> <target> [label]
-# The ONLY place in the repo that calls `ln -s`.
+# The ONLY place in the repo that creates links (through link_make).
 link_one() {
   local src="$1" target="$2" label="${3:-}"
   local name; name="$(basename "$target")"
@@ -98,9 +115,10 @@ link_one() {
     echo "warn   $name (exists, not managed — left alone)"
     LINK_WARNED=$((LINK_WARNED + 1))
   else
-    ln -s "$src" "$target"
-    echo "linked $name$suffix"
-    LINK_LINKED=$((LINK_LINKED + 1))
+    if link_make "$src" "$target"; then
+      echo "linked $name$suffix"
+      LINK_LINKED=$((LINK_LINKED + 1))
+    fi
   fi
 }
 

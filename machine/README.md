@@ -40,7 +40,7 @@ Optional, add your own (every step skips a missing file):
 | `dotfiles/{zshrc,zprofile,bashrc,gitconfig}` | **symlink** | `~/.zshrc` and friends |
 | `claude/commands/*.md` | **symlink**, per file (Claude Code) | `~/.claude/commands/` |
 | `claude/scripts/*.sh` | **symlink**, per file (Claude Code) | `~/.claude/scripts/` |
-| `vscode/{settings,keybindings}.json` | **copy** | `~/Library/Application Support/Code/User/` (macOS), `~/.config/Code/User/` (Linux) |
+| `vscode/{settings,keybindings}.json` | **copy** | `~/Library/Application Support/Code/User/` (macOS), `~/.config/Code/User/` (Linux), `%APPDATA%\Code\User\` (Windows) |
 
 ## Why symlink for the shell and copy for VS Code
 

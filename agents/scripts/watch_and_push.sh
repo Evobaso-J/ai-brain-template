@@ -131,7 +131,9 @@ elif command -v inotifywait &>/dev/null; then
   done
 
 else
-  echo "ERROR: neither fswatch nor inotifywait found." >&2
-  echo "Install: brew install fswatch (macOS) or apt install inotify-tools (Linux)" >&2
-  exit 1
+  # Windows, or a machine without either tool: poll. git status is cheap on a brain-sized repo.
+  echo "fswatch and inotifywait not found: polling every ${DEBOUNCE_SEC}s" >&2
+  while sleep "$DEBOUNCE_SEC"; do
+    [ -n "$(git status --porcelain 2>/dev/null)" ] && do_sync
+  done
 fi

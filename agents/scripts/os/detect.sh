@@ -17,10 +17,12 @@
 #   os_notify TITLE MSG SUB    desktop notification; silent no-op where there is none
 #   os_vscode_dir              VS Code user settings directory
 # Adding an OS = one new file here with these six functions.
+# Shared helper, not per OS: brain_python prints the Python interpreter to use.
 
 case "$(uname -s)" in
   Darwin) BRAIN_OS=darwin ;;
   Linux)  BRAIN_OS=linux ;;
+  MINGW*|MSYS*) BRAIN_OS=windows ;;  # Git Bash from Git for Windows
   *)      BRAIN_OS=unsupported ;;
 esac
 
@@ -35,6 +37,16 @@ else
   # shellcheck source=/dev/null
   source "$(dirname "${BASH_SOURCE[0]}")/$BRAIN_OS.sh"
 fi
+
+# brain_python: the Python to run the brain's scripts with. On Windows `python3` is often the
+# Microsoft Store stub, which exits 9009, and the real one is `python` or the `py` launcher.
+brain_python() {
+  local p
+  for p in python3 python py; do
+    "$p" -c 'import sys; sys.exit(sys.version_info < (3, 8))' >/dev/null 2>&1 && { command -v "$p"; return 0; }
+  done
+  return 1
+}
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   cmd="${1:-}"; shift || true

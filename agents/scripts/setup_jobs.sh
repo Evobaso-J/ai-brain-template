@@ -30,8 +30,12 @@ if [ -f "$SCRIPTS/worktree_cleanup.sh" ]; then
 fi
 
 # Weekday 10:00 health check: covers last evening's eod and the night's sync.
-os_schedule health "$SCRIPTS/health.log" "weekdays 10:00" /usr/bin/env python3 "$SCRIPTS/brain_health.py" &&
-  echo "Job:   health (notifies on failure, Mon-Fri 10:00). Log: $SCRIPTS/health.log"
+if PY="$(brain_python)"; then
+  os_schedule health "$SCRIPTS/health.log" "weekdays 10:00" "$PY" "$SCRIPTS/brain_health.py" &&
+    echo "Job:   health (notifies on failure, Mon-Fri 10:00). Log: $SCRIPTS/health.log"
+else
+  echo "==> WARN: no Python 3.8+ found: the daily health check is not scheduled"
+fi
 
 # a job this OS cannot schedule yet is skipped, not a setup failure
 exit 0

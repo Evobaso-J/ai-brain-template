@@ -238,7 +238,8 @@ def self_test():
         (t / "wt.log").write_text("[2026-11-01 09:00:00] done: 3 removed\n")
         (t / "agents").mkdir()
         # a job file the scheduler never loaded: the adapter reads BH_SELFTEST_JOBS_DIR
-        ghost = "com.ai-brain.selftest-ghost.plist" if sys.platform == "darwin" else "ai-brain-selftest-ghost.service"
+        ghost = {"darwin": "com.ai-brain.selftest-ghost.plist", "linux": "ai-brain-selftest-ghost.service"}.get(
+            sys.platform, "selftest-ghost.sh")  # Windows: Python reports win32, msys or cygwin
         (t / "agents" / ghost).write_text("")
         base = {"BH_SELFTEST_JOBS_DIR": str(t / "agents"), "BH_CLAUDE_DIR": str(t / "claude"), "BH_HOME": str(t),
                 "BH_SYNC_LOG": str(t / "sync.log"), "BH_EOD_LOG": str(t / "eod.log"),
