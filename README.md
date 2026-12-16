@@ -44,7 +44,9 @@ Loading levels:
 
 Open the AI agent you already use (Claude Code, T3, Codex, Gemini CLI…) and tell it:
 
-> Install my AI brain following https://github.com/Evobaso-J/ai-brain-template/blob/main/INSTALL.md
+```text
+Install my AI brain following https://github.com/Evobaso-J/ai-brain-template/blob/main/INSTALL.md
+```
 
 The agent follows [`INSTALL.md`](INSTALL.md): it asks your language, copies the brain into a local
 folder, asks which parts of the computer it may look at, interviews you about your work for
