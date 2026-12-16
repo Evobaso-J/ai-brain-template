@@ -1,12 +1,12 @@
 ---
 name: ai-brain
-description: This skill should be used when the user asks to "add a task", "log a decision", "save bookmark", "prep for meeting", "weekly review", "write a post", "check my voice", "add a project", "log an ADR", "debug playbook", "note this", "remember this", "we decided", "from now on", "what do I have pending", "update the brain", "what is stale" — and ALSO without being asked, whenever a capture trigger in AGENTS.md fires: a decision with rejected alternatives, a brain entry proved wrong, a dead end worth a playbook, a measured number, a person's role discovered, a commitment made, or a piece of work that went idle.
+description: This skill should be used when the user asks to "add a task", "log a decision", "save bookmark", "prep for meeting", "weekly review", "write a post", "check my voice", "add a project", "log a decision", "playbook for", "note this", "remember this", "we decided", "from now on", "what do I have pending", "update the brain", "what is stale" — and ALSO without being asked, whenever a capture trigger in AGENTS.md fires: a decision with rejected alternatives, a brain entry proved wrong, a dead end worth a playbook, a measured number, a person's role discovered, a commitment made, or a piece of work that went idle.
 version: 1.0.0
 ---
 
 # AI Brain
 
-A personal context OS for a software engineer. Manages identity, content, knowledge, network, operations, and engineering context with AI assistance through progressive disclosure.
+A personal context OS for any professional. Manages identity, content, knowledge, network, operations, and work context with AI assistance through progressive disclosure.
 
 **Important**: This skill uses progressive disclosure. Module-specific instructions are in each subdirectory's `.md` file. Only load what's needed for the current task.
 
@@ -21,14 +21,14 @@ Activate this skill when the user:
 - Asks for weekly reviews or goal tracking
 - Needs to save bookmarks or research notes
 - Logs tasks, priorities, or decisions
-- Captures project ideas, ADRs, stack entries, or debugging playbooks
-- Asks "what am I working on" / "what's in my stack"
+- Captures project ideas, decisions, tools, or playbooks for recurring problems
+- Asks "what am I working on" / "which tools do I use"
 
 And — this is the half that used to be missing — **without being asked**, when a situation in the
 `AGENTS.md` "Capture Triggers" table fires. Those triggers are keyed on what happened, not on a
 request: nobody says "log this". Check them at the end of any substantial piece of work.
 
-**Trigger phrases**: "add a task", "my priorities", "log a decision", "save this link", "prep for meeting with X", "who is Y", "weekly review", "write a post", "my voice", "add a project", "what am I working on", "log an ADR", "debug playbook", "today's priorities", "note this", "remember this", "we decided", "from now on", "what do I have pending", "wrapping up the day", "let's resume", "update the brain", "what is stale".
+**Trigger phrases**: "add a task", "my priorities", "log a decision", "save this link", "prep for meeting with X", "who is Y", "weekly review", "write a post", "my voice", "add a project", "what am I working on", "playbook for", "today's priorities", "note this", "remember this", "we decided", "from now on", "what do I have pending", "wrapping up the day", "let's resume", "update the brain", "what is stale".
 
 **Fast capture**: append one line to `~/notes.txt` and stop there — no routing, no questions.
 Ask Claude to empty that file into the brain later. When the choice is between a
@@ -48,7 +48,7 @@ Max 2 hops from request to data.
 
 ### File Format Strategy
 
-- **JSONL** (`.jsonl`): append-only logs — ideas, posts, contacts, interactions, decisions, projects, stack, playbooks, reviews
+- **JSONL** (`.jsonl`): append-only logs — ideas, posts, contacts, interactions, decisions, projects, tools, playbooks
 - **YAML** (`.yaml`): structured configs — goals, values, circles, learning
 - **Markdown** (`.md`): narrative content — voice, brand, calendar, streams, notes
 - **XML** (`.xml`): complex prompts — content generation templates
@@ -70,7 +70,7 @@ ai-brain/
 ├── knowledge/     → Bookmarks, research, learning
 ├── network/       → Contacts, interactions, intros
 ├── operations/    → Streams, goals, decisions, meetings, metrics
-├── engineering/   → Projects, ideas, stack, ADRs, playbooks, reviews
+├── work/          → Projects, ideas, tools, decisions, playbooks, plans
 └── agents/        → Automation scripts
 ```
 
@@ -112,15 +112,16 @@ New work goes through the capacity gate in `AGENTS.md`. Objective priority level
 - **P2** — planned / this month
 - **P3** — backlog / no deadline
 
-### Engineering Module
+### Work Module
 
-Builder's log:
+The owner's work, tailored to their role at install (`work/WORK.md` names it):
 - `projects.jsonl` — active and past projects with status
-- `ideas.jsonl` — raw project ideas (check for duplicates before append)
-- `stack.jsonl` — tools, languages, frameworks
-- `decisions.jsonl` — Architecture Decision Records (context + decision + consequences required)
-- `playbooks.jsonl` — debugging playbooks keyed by symptoms/tags
-- `reviews.jsonl` — code review checks and anti-patterns
+- `ideas.jsonl` — ideas not started yet (check for duplicates before append)
+- `tools.jsonl` — apps, platforms, languages, datasets the owner uses
+- `decisions.jsonl` — non-obvious choices (context + decision + rationale + consequences required)
+- `playbooks.jsonl` — recurring problems keyed by symptoms/tags
+
+Role packs (`packs/`) add role-specific files here, e.g. `reviews.jsonl` from the engineering pack.
 
 ## Practical Guidance
 
@@ -154,12 +155,12 @@ Builder's log:
 5. Plan next week in content/calendar.md
 ```
 
-### Log an ADR
+### Log a Work Decision
 
 ```
 1. Confirm context + decision + consequences are all present
 2. Assign rationale
-3. Append to engineering/decisions.jsonl
+3. Append to work/decisions.jsonl
 ```
 
 ## Examples
@@ -187,11 +188,11 @@ Builder's log:
 
 1. **Voice First** — read `identity/voice.md` before any content generation
 2. **Append Only** — never delete JSONL entries; archive instead
-3. **Rationale Required** — decisions/ADRs must include `rationale`
+3. **Rationale Required** — decisions must include `rationale`
 4. **Explicit Objective** — work streams carry an objective from `goals.yaml` (or `none`) and inherit its priority; ask if missing
 5. **ID Format** — `{type}_{YYYYMMDD}_{HHMMSS}` for all new entries
 6. **Read Before Write** — check for duplicates before appending
-7. **Cross-Reference** — knowledge informs content, network informs operations, engineering informs identity
+7. **Cross-Reference** — knowledge informs content, network informs operations, work informs identity
 8. **Update Timestamps** — set `updated` when modifying tracked data
 
 ## References
@@ -202,11 +203,12 @@ Internal:
 - [Knowledge Module](./knowledge/KNOWLEDGE.md)
 - [Network Module](./network/NETWORK.md)
 - [Operations Module](./operations/OPERATIONS.md)
-- [Engineering Module](./engineering/ENGINEERING.md)
+- [Work Module](./work/WORK.md)
+- [Role Packs](./packs/README.md)
+- [Install Runbook](./INSTALL.md)
 - [Agent Scripts](./agents/AGENTS.md)
 - [Behavioral Rules](./AGENTS.md)
 - [File Schemas](./references/file-formats.md)
-- [Browser Check (agent-browser)](./references/browser-check.md) — post-development verification round shared by the PR skills
 
 External:
 - [Agent Skills for Context Engineering](https://github.com/muratcankoylan/Agent-Skills-for-Context-Engineering) — structural reference

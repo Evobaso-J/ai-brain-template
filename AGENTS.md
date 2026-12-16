@@ -8,14 +8,14 @@ Routing: see `SKILL.md`. This file defines behavioral rules, conventions, and th
 2. **Load lazily.** Never load every module. Read only what the current task needs.
 3. **Voice first.** Read `identity/voice.md` before drafting any content for external audiences.
 4. **Append only.** JSONL files are append-only — mark as `"status": "archived"` instead of deleting.
-5. **Rationale required.** Decisions and ADRs must include a `rationale` field. Reject incomplete entries.
+5. **Rationale required.** Decisions must include a `rationale` field. Reject incomplete entries.
 6. **Explicit objective.** A work stream carries an `objective` from `operations/goals.yaml`
    (or an explicit `none`) and inherits its P0-P3 from it. Streams have no `priority` of their
    own. Ask if not provided. Every objective has `scope: work` or `scope: personal`: work streams
    link only to `work` objectives, personal streams only to `personal` ones, and nothing that
    reports on work (`/eod`, `/pickup`, capacity checks) reads a `personal` objective.
 7. **Read before write.** Before appending to a data file, confirm the entry doesn't already exist.
-8. **Cross-reference modules.** Knowledge informs content; network informs operations; engineering informs identity.
+8. **Cross-reference modules.** Knowledge informs content; network informs operations; work informs identity.
 9. **Update timestamps.** Set the `updated` field when modifying any tracked entry, and `checked_at`
    when you verify one against reality without changing it. A verified entry and a never-revisited
    entry must not look alike.
@@ -36,16 +36,16 @@ substantial piece of work, and whenever one of these lands mid-task.
 
 | It happened | Write it here | The bar |
 |-------------|---------------|---------|
-| A choice was made and alternatives were rejected | `engineering/decisions.jsonl` (technical) or `operations/decisions.jsonl` (way of working) | Non-obvious only. A standard choice with no rejected alternative is not an ADR. |
+| A choice was made and alternatives were rejected | `work/decisions.jsonl` (about the work itself) or `operations/decisions.jsonl` (way of working) | Non-obvious only. A standard choice with no rejected alternative is not a decision to log. |
 | Something in the brain turned out to be false | fix **that** entry, set `updated` | Always. A wrong entry costs more than a missing one. |
 | An entry was checked and still holds | same entry, set `checked_at` | Always, and it is one field — cheaper than re-deriving it next month. |
-| A dead end cost more than ~30 minutes and could recur | `engineering/playbooks.jsonl` | Second occurrence, or first if expensive. Symptoms must be greppable. |
+| A dead end cost more than ~30 minutes and could recur | `work/playbooks.jsonl` | Second occurrence, or first if expensive. Symptoms must be greppable. |
 | A number was measured (hours, cost, error rate, baseline) | the entry that makes the claim | Measured, not estimated. Write the method next to the number. |
 | Someone's role, ownership or decision power became clear | `network/contacts.jsonl` (+ `interactions.jsonl` for the exchange) | Anything you had to ask two people to find out. |
 | A commitment was made to someone, or received | `operations/streams/<id>.md` with an `objective` and `next_step`, after the capacity gate below (personal: `operations/personal/todos.md`) | Every commitment with a name attached. |
 | A workstream moved: one of the signals in "Workstream checkpoints" below | `operations/streams/<id>.md`, in the background | Every signal. Do not wait for `/eod`. |
 | The user stated how they want work done, or corrected an approach | the module that owns it, as an instruction line | The rule, plus why. Not the incident. |
-| A tool, version or convention changed under you | `engineering/stack.jsonl` or the module's instructions | Only if it changes what you would recommend or do next time. |
+| A tool, version or convention changed under you | `work/tools.jsonl` or the module's instructions | Only if it changes what you would recommend or do next time. |
 | A piece of work went to sleep or died | its entry's `status` (`paused` / `abandoned`) + `next_action` | "Still active" three months after the last commit is a lie the brain tells itself. |
 
 **Don't capture**: what the repo, git history or the issue tracker already records; what only matters
@@ -69,14 +69,14 @@ on the spot. So save the stream file whenever one of these happens. Don't wait t
 
 | Signal | Example |
 |--------|---------|
-| A new stream starts | a worktree or branch is created for an issue; a new task is started with no stream file. Run the capacity gate below **before** the checkpoint |
-| The PR changed state | opened, pushed after review, approved, merged, closed |
-| The issue changed state | moved to In Progress / In Review / Done; estimate or scope changed |
-| `next_step` changed | a milestone was reached (tests green, typecheck fixed, QA passed) or a plan was dropped |
-| The ball left my court | waiting for a review, an answer, a deploy, another team: set `blocked` + `blocker` or `review` |
+| A new stream starts | a new task, client request, campaign or branch is started with no stream file. Run the capacity gate below **before** the checkpoint |
+| The deliverable changed state | sent for review, approved, published, merged, delivered, closed |
+| The ticket or request changed state | moved to In Progress / In Review / Done; estimate or scope changed |
+| `next_step` changed | a milestone was reached (data cleaned, draft approved, tests green) or a plan was dropped |
+| The ball left my court | waiting for a review, an answer, a client, another team: set `blocked` + `blocker` or `review` |
 | A decision changed the scope | something was cut, deferred or added |
-| I am leaving the stream | "break", "meeting", "back to this later", "tomorrow", "signing off", or I switch repo/topic in the same session |
-| A risky step is next | rebase, force push, migration, branch deletion: write the restore point first |
+| I am leaving the stream | "break", "meeting", "back to this later", "tomorrow", "signing off", or I switch project/topic in the same session |
+| A risky step is next | bulk update, mass send, data import or deletion, force push: write the restore point first |
 
 **How to save — in the background, never blocking the work:**
 
@@ -136,7 +136,7 @@ fix the entry or set `checked_at`.
 - **Content idea** → append to `content/ideas.jsonl`
 - **Task / todo** → new or existing stream in `operations/streams/<id>.md` (personal: `operations/personal/todos.md`)
 - **Weekly review** → `python agents/scripts/weekly_review.py`
-- **What am I working on** → `engineering/projects.jsonl` filter `status: active`
+- **What am I working on** → `work/projects.jsonl` filter `status: active`
 
 ## File Conventions
 
@@ -179,14 +179,13 @@ Set on objectives in `operations/goals.yaml`; streams inherit them.
 | "Add a task / todo / remind me" | Task inside an existing stream → update that stream. New work → capacity gate (objective + `stop_if`) → create the stream in `operations/streams/<id>.md`. Personal items → `operations/personal/todos.md` |
 | "Log a decision" | Confirm rationale is present → append to `operations/decisions.jsonl` |
 | "What are my priorities?" | Read `operations/goals.yaml` objectives → read `objective`/`rank`/`status`/`next_step` from `operations/streams/*.md` → group by objective (P0 first, with `due_date`), then `rank` → flag active streams over `growth.max_active_streams` and streams with `objective: none` |
-| "What am I working on?" | Read `engineering/projects.jsonl` → filter `status: active` → sort by `next_action` presence → show blockers |
-| "What's in my stack?" | Read `engineering/stack.jsonl` → group by type |
-| "I have an idea / project idea" | Check `engineering/ideas.jsonl` for duplicates → append with `status: raw` |
-| "Add project" | Confirm name/status/stack → append to `engineering/projects.jsonl` |
+| "What am I working on?" | Read `work/projects.jsonl` → filter `status: active` → sort by `next_action` presence → show blockers |
+| "Which tools do I use?" | Read `work/tools.jsonl` → group by type |
+| "I have an idea / project idea" | Check `work/ideas.jsonl` for duplicates → append with `status: raw` |
+| "Add project" | Confirm name/status/tools → append to `work/projects.jsonl` |
 | "Who am I / my background / my skills" | Read `identity/IDENTITY.md` → load `identity/voice.md` and `identity/brand.md` |
-| "Log an ADR / architecture decision" | Confirm context + decision + consequences → append to `engineering/decisions.jsonl` |
-| "Debug playbook for X" | Read `engineering/playbooks.jsonl` → filter by symptoms/tags → if none found, offer to create one |
-| "What patterns do I use for X?" | Read `engineering/stack.jsonl` + `engineering/playbooks.jsonl` → summarize |
-| "Prep for code review" | Read `engineering/reviews.jsonl` → filter by category/tags → present grouped by severity |
+| "Log a work decision" | Confirm context + decision + consequences → append to `work/decisions.jsonl` |
+| "Playbook for X" | Read `work/playbooks.jsonl` → filter by symptoms/tags → if none found, offer to create one |
+| "What patterns do I use for X?" | Read `work/tools.jsonl` + `work/playbooks.jsonl` → summarize |
 | "Write a post about X" | Read `identity/voice.md` → check `identity/brand.md` for pillar alignment → draft → log to `content/ideas.jsonl` or `content/posts.jsonl` |
 | "Weekly review" | Run `agents/scripts/weekly_review.py` → review `operations/metrics.jsonl` → check stale contacts → update `operations/goals.yaml` → plan `content/calendar.md` |

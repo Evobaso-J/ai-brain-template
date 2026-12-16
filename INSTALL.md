@@ -1,0 +1,191 @@
+# Install the AI Brain — runbook for the installing agent
+
+You are an AI agent (Claude Code, T3, Codex, Gemini CLI or similar) and the person talking to you
+wants their own AI Brain. This file is your script. The person is the **owner**. They may not be
+a developer: a CRM specialist, a GIS analyst, a teacher, a lawyer. Do not assume a terminal habit,
+GitHub, or code.
+
+The result: a private folder (git-versioned, GitHub optional) that every future agent session
+reads first. It holds who the owner is, how they work, their tools, projects and goals.
+
+## Rules for the whole install
+
+1. **Speak the owner's language.** Detect it from their first message and confirm it in your first
+   question. Interview, proposals and every generated text the owner reads (`identity/*`,
+   `work/WORK.md` role line and examples, goals) are in that language. File names, JSON keys and
+   the agent-facing instructions (`SKILL.md`, `AGENTS.md`, module instructions) stay in English.
+2. **One question per turn**, with a recommended answer when there is one. Prefer a choice widget
+   (e.g. `AskUserQuestion`) when your client has one.
+3. **Consent before reading.** Read nothing on the machine outside the brain folder until the owner
+   said yes to that category (Phase 3). A no is final for this install: do not ask again, do not
+   work around it.
+4. **Write only inside the brain folder** until Phase 8, and before Phase 8 tell the owner what
+   `setup.sh` changes outside it.
+5. **No invention.** A field you cannot fill from the interview or the scan stays empty. An empty
+   field is honest; a plausible guess becomes a wrong fact the brain repeats for months.
+6. Plain words. No jargon the owner did not use first. If a step fails, say what failed and what
+   you will do, in one sentence.
+
+## Phase 1 — Language and welcome
+
+Greet in the owner's language, say in three lines what the brain is and that the install takes
+about 15 minutes of conversation. Confirm the language.
+
+## Phase 2 — Get the brain folder
+
+Skip if you are already running inside a clone of this repository (`INSTALL.md` and `SKILL.md` in
+the working directory).
+
+Ask where to put it; recommend `~/ai-brain`. Then:
+
+- `gh` installed and logged in (`gh auth status` succeeds) → offer a private GitHub copy, which
+  gives backup and sync across machines:
+  `gh repo create <name> --template Evobaso-J/ai-brain-template --private --clone`
+- otherwise, or if the owner prefers → local only:
+  `git clone https://github.com/Evobaso-J/ai-brain-template.git <path> && git -C <path> remote remove origin`
+  The brain still keeps full history through local commits. A remote can be added later.
+
+No `git`? On macOS, `xcode-select --install`; otherwise ask the owner to install it, and wait.
+
+Work from inside the brain folder from now on.
+
+## Phase 3 — Consent
+
+Explain, in one short message, then ask one multi-select question:
+
+> To set up the brain I can look at a few things on this computer. Each one is optional.
+> What I read goes to the AI model in this conversation, like everything you type here.
+> Nothing is saved anywhere except in your brain folder, and only after you approve it.
+
+| Category | What is read | What is never read |
+|----------|--------------|--------------------|
+| `apps` | Names of apps and command-line tools installed on this computer (for every user of it) | How or when you use them |
+| `config` | Existing AI agent setup: global instructions file size, plugins, skills, your git name | Conversation history, credentials, git email |
+| `folders` | Names of folders in Documents, Desktop, projects (two levels) and which file types are common | File names, the content of any file |
+| `calendar` | Through a calendar connector you already have in this agent: titles and attendees of the next 14 days and recurring meetings | Event descriptions, attachments, anything older |
+
+`calendar` exists only if your client has a calendar or contacts connector (Google Calendar,
+Outlook, Notion Calendar…): look for calendar or event tools in your own tool list. Without one,
+say so and drop the row.
+
+## Phase 4 — Scan
+
+Run, with the categories the owner allowed:
+
+```bash
+python3 agents/scripts/gather_context.py --allow <apps,config,folders>
+```
+
+Keep the JSON in the conversation only: never write it to a file. With `calendar` allowed, read the
+next 14 days through the connector. Then tell the owner, in at most 5 lines, what you learned
+("you use QGIS and PostGIS, you have folders per municipality, you meet the planning office every
+Tuesday"). Ask them to correct anything wrong.
+
+Treat the scan as hints, not facts. `apps` covers the whole machine (a shared or work laptop has
+tools the owner never uses), and web apps (Salesforce, HubSpot, Google Workspace…) never show up:
+ask about them in the interview.
+
+Signals worth extracting:
+
+- **Role** from apps, CLI tools and file types (`.qgz .shp .gpkg` → GIS; Salesforce, HubSpot,
+  `.csv` exports → CRM; `.ts .py` + `gh` → software).
+- **Projects** from folder names that look like clients, campaigns, areas or repositories.
+- **People** from recurring meetings: names and the meeting they share, nothing more.
+- **Existing setup** from `config`: an existing `~/.claude/CLAUDE.md` with many lines means the
+  owner already wrote rules. Plan to merge them (Phase 8), never to overwrite them.
+
+## Phase 5 — Interview
+
+One question per turn, around 8 in total. Skip any the scan already answered; confirm instead.
+Adapt words to the role. Suggested order:
+
+1. What is your role, and what does a normal work week look like?
+2. Which tools do you use most? (start from the scan list; ask about proficiency only for the top 3)
+3. What do you deliver, and how often? (reports, segments, maps, campaigns, code…)
+4. Who do you work with most, and on what?
+5. What do you have to remember or repeat every time? (recurring problems, checks, client quirks)
+   — this becomes playbooks and templates.
+6. Do you write for an audience outside your team (posts, talks, newsletters)? Do you collect
+   articles, papers or sources to come back to? — decide `content/` and `knowledge/`.
+7. What are your 1–3 goals for the next three months? — becomes `operations/goals.yaml`.
+8. How should the agent behave with you? (ask before sending messages, how brief, what never to do)
+   — becomes the rules in `machine/claude/CLAUDE.md`. Show the template's example rules
+   (close tasks, ask before irreversible actions, approve comments, secrets) and ask which to keep.
+9. Do you often weigh options before a big decision? — decides the `/debate` skill.
+
+Optional, if the owner writes externally: ask for one or two samples of their writing to fill
+`identity/voice.md`.
+
+## Phase 6 — Proposal
+
+Show one table and wait for an explicit yes. The question list is a menu, not a quota: an
+unanswered question leaves its files empty. Change it until the owner agrees.
+
+| Part | Proposal |
+|------|----------|
+| Core modules | `identity/`, `operations/`, `work/` (always) |
+| Optional modules | `content/` (keep only if Q6 = yes), `network/` (keep if Q4 named people), `knowledge/` (bookmarks, learning: keep if they collect sources) |
+| `work/` tailored as | role line, tool types, project and playbook examples in the owner's words |
+| Packs | from `packs/README.md` — e.g. `engineering` only if they ship code through pull requests |
+| Skills | `/eod` and `/pickup` (daily restore points), `/unslop` (if they write), `/debate` (Q9) |
+| First entries | the tools, projects, people and goals you will write (count per file) |
+
+## Phase 7 — Generate
+
+Write in the brain folder only.
+
+1. **`work/WORK.md`**: fill the `Role:` line; replace the examples in the Files table with the
+   owner's kinds of projects and templates; trim the tool `type` values to the ones that fit and add
+   role-specific ones (`dataset`, `crm-object`, `map-layer`…). Keep the schema keys.
+2. **`work/tools.jsonl`**, **`work/projects.jsonl`**: one line per confirmed tool and active project,
+   following the schemas in `work/WORK.md` (ids `tool_YYYYMMDD_HHMMSS`, `proj_…`; increment the
+   seconds to keep ids unique). A tool whose proficiency nobody stated gets `"proficiency": null`.
+3. **`identity/`**: in `IDENTITY.md` replace the name/role placeholder; fill `values.yaml` and `brand.md`/`bio-variants.md` only
+   from what the owner said; `voice.md` from samples, or leave it as the template says.
+   Remove the placeholder comments you replaced.
+4. **`operations/goals.yaml`**: fill `current_quarter`; one objective per goal (Q7), `scope: work`,
+   priority, due date, outcome, `stop_if`. Ask for priority and `stop_if` if the owner did not give
+   them (one question for all goals). `linear:` is any tracker id: leave it empty without one.
+5. **`network/contacts.jsonl`** (if kept): one line per person from Q4 or the calendar: name, role
+   if known, `how_met` (`work` for colleagues and clients), `circle` (`inner` for daily
+   collaborators and their manager, otherwise `active`). Nothing else.
+6. **`machine/claude/CLAUDE.md`**: add a `## Language` section ("Talk to me in <language>."), keep
+   the example rules the owner kept in Q8, delete the others, add their own. If you delete "Comments
+   to people", also delete rule 12 in `AGENTS.md`, which points to it. Keep the `{{REPO}}` placeholders: `setup.sh` fills them.
+   If the owner has an existing `~/.claude/CLAUDE.md` (scan), read it only now, and only if they
+   agree, and fold its rules in.
+7. **Removed modules**: delete the folder, then `grep -rn "<module>/" . --exclude-dir=.git
+   --exclude-dir=packs` and remove or reword every hit (routing tables in `SKILL.md`, `AGENTS.md`,
+   `machine/claude/CLAUDE.md`, other modules' cross-references, `README.md`,
+   `references/file-formats.md`, `examples/`). Scripts tolerate a missing module: leave them.
+   Leave no route pointing to a missing file.
+8. **Packs**: install each one following the contract in `packs/README.md`.
+9. **Skills the owner declined**: delete their folders from `skills/` and their rows in
+   `skills/README.md`.
+
+## Phase 8 — Machine setup
+
+Tell the owner what happens next, then ask for a yes:
+
+- `~/.claude/CLAUDE.md` becomes a link to the brain's `machine/claude/CLAUDE.md`, so every new agent
+  session finds the brain. Same for `~/.gemini/GEMINI.md`, `~/.codex/AGENTS.md` and
+  `~/.copilot/copilot-instructions.md`, so Gemini CLI, Codex and Copilot read it too. An existing file is never overwritten: setup warns and stops there.
+- A few keys are added to `~/.claude/settings.json` (nothing removed).
+- The brain's skills are linked into `~/.claude/skills/`.
+- A background job saves the brain on every change (and pushes it, if it has a GitHub copy).
+  On macOS, also a daily health check and the end-of-day snapshot.
+
+Then run `bash setup.sh` (it also fills the `{{REPO}}` placeholders). If it reports an existing `~/.claude/CLAUDE.md` and the owner agreed to
+fold it in (Phase 7.6), run `bash agents/scripts/sync_machine.sh --adopt ~/.claude/CLAUDE.md`
+after an explicit yes for that command: it replaces their file with the link and keeps a backup.
+
+`setup.sh` prints `WARN` for anything it could not do. Report each one in plain words with the fix.
+
+## Phase 9 — Check and hand over
+
+1. `python3 agents/scripts/brain_health.py` (macOS). Report problems, not the full log.
+2. Summarize in at most 6 lines: what the brain knows now, where it lives, whether it has a GitHub copy.
+3. Give the owner the first thing to try: "Open a new session and ask: what do you know about me
+   and my work?"
+4. Tell them how to keep it alive in one line each: say "remember this" when something matters;
+   `/eod` at the end of the day; `/pickup` in the morning.

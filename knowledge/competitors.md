@@ -1,6 +1,6 @@
 # Reference Projects & Landscape
 
-<!-- Track relevant OSS projects, tools, and competing approaches in your engineering domain. -->
+<!-- Track relevant projects, tools, and competing approaches in your field. -->
 <!-- Last updated: -->
 
 ## Reference Projects

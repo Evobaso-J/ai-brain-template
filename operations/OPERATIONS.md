@@ -51,7 +51,7 @@ Personal productivity: tasks, goals, decisions, meetings, and metrics.
 {
   "id": "met_YYYYMMDD_HHMMSS",
   "week": "YYYY-Www",
-  "engineering": { "prs_merged": 0, "reviews_done": 0, "incidents": 0 },
+  "work": { "delivered": 0, "reviews_done": 0, "incidents": 0 },
   "content": { "posts_published": 0, "ideas_captured": 0 },
   "network": { "meaningful_convos": 0, "intros_made": 0 },
   "learning": { "hours": 0, "skills_practiced": [] },

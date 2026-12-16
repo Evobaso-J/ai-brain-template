@@ -43,6 +43,14 @@ sync_push() {
   local msg="${1:-sync: auto $(date '+%Y-%m-%d %H:%M')}"
   cd "$SYNC_REPO" || return 1
 
+  # A local-only brain (no GitHub) still gets its history: commit, never push.
+  if ! git remote get-url origin >/dev/null 2>&1; then
+    git add -A
+    git diff --cached --quiet 2>/dev/null && return 0
+    git commit -m "$msg" >> "$SYNC_LOG" 2>&1 && sync_log "commit: ok (no remote, local only)"
+    return 0
+  fi
+
   # Pull first. On failure still commit locally (nothing is lost while
   # offline), but do not push on top of a pull that did not land.
   local pulled=1

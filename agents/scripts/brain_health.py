@@ -190,7 +190,8 @@ def main():
         "push": check_push(repo, now),
         "sync.log": sync_problems,
         "eod": check_eod(eod_log, today),
-        "cleanup": check_cleanup(wt_log, today),
+        # engineering pack only: no job and no log means nothing to check
+        "cleanup": check_cleanup(wt_log, today) if wt_log.exists() or (agents_dir / "com.ai-brain.worktree-cleanup.plist").exists() else [],
         "symlinks": check_symlinks(claude_dir),
     }
 

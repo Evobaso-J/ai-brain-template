@@ -24,7 +24,7 @@ My personal context OS lives at: `{{REPO}}/`
 | Bookmarks / research / learning | `knowledge/KNOWLEDGE.md` |
 | Contacts / meetings / network | `network/NETWORK.md` |
 | Tasks / priorities / decisions / goals | `operations/OPERATIONS.md` |
-| Code / projects / ideas / stack | `engineering/ENGINEERING.md` |
+| Work: projects / tools / decisions / playbooks | `work/WORK.md` |
 | Automation scripts | `agents/AGENTS.md` |
 
 ## Close tasks — stop when enough is enough — ALWAYS, EVERY PROJECT

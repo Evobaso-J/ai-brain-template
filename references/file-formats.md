@@ -152,8 +152,8 @@ Complete schema specifications for all data files in the AI Brain.
 {
   "id": "met_YYYYMMDD_HHMMSS",
   "week": "YYYY-Www",
-  "engineering": {
-    "prs_merged": 0,
+  "work": {
+    "delivered": 0,
     "reviews_done": 0,
     "incidents": 0
   },
@@ -175,19 +175,19 @@ Complete schema specifications for all data files in the AI Brain.
 
 ---
 
-## engineering/projects.jsonl
+## work/projects.jsonl
 
 ```json
 {
   "id": "proj_YYYYMMDD_HHMMSS",
   "name": "string",
   "status": "active|paused|done|abandoned",
-  "stack": ["string"],
-  "repo": "url or null",
+  "tools": ["string"],
+  "location": "url, folder or null",
   "description": "string",
   "next_action": "string — immediate next step",
   "blockers": "string or null — what's preventing progress",
-  "links": ["url — PRs, docs, Linear, Figma, etc."],
+  "links": ["url — docs, tickets, shared folders, etc."],
   "goals_ref": "string or null — objective ID from goals.yaml",
   "notes": "string",
   "created": "YYYY-MM-DD",
@@ -195,39 +195,39 @@ Complete schema specifications for all data files in the AI Brain.
 }
 ```
 
-## engineering/ideas.jsonl
+## work/ideas.jsonl
 
 ```json
 {
   "id": "idea_YYYYMMDD_HHMMSS",
   "title": "string",
   "status": "raw|exploring|ready|promoted|shelved",
-  "stack": ["string"],
+  "tools": ["string"],
   "notes": "string",
   "created": "YYYY-MM-DD",
   "updated": "YYYY-MM-DD"
 }
 ```
 
-## engineering/stack.jsonl
+## work/tools.jsonl
 
 ```json
 {
-  "id": "stk_YYYYMMDD_HHMMSS",
+  "id": "tool_YYYYMMDD_HHMMSS",
   "name": "string",
-  "type": "language|framework|tool|infra|platform|library",
+  "type": "app|platform|language|dataset|service|library|hardware",
   "proficiency": "expert|proficient|learning",
   "notes": "string",
   "added": "YYYY-MM-DD"
 }
 ```
 
-## engineering/decisions.jsonl
+## work/decisions.jsonl
 
 ```json
 {
-  "id": "adr_YYYYMMDD_HHMMSS",
-  "title": "string — short description of the architectural choice",
+  "id": "dec_YYYYMMDD_HHMMSS",
+  "title": "string — short description of the choice",
   "status": "proposed|accepted|superseded|deprecated",
   "context": "string — what is motivating this decision",
   "decision": "string — the change being made",
@@ -235,12 +235,12 @@ Complete schema specifications for all data files in the AI Brain.
   "consequences_positive": ["string"],
   "consequences_negative": ["string"],
   "risks": ["string"],
-  "supersedes": "adr_... or null",
+  "supersedes": "dec_... or null",
   "date": "YYYY-MM-DD"
 }
 ```
 
-## engineering/playbooks.jsonl
+## work/playbooks.jsonl
 
 ```json
 {
@@ -254,19 +254,7 @@ Complete schema specifications for all data files in the AI Brain.
 }
 ```
 
-## engineering/reviews.jsonl
-
-```json
-{
-  "id": "rv_YYYYMMDD_HHMMSS",
-  "check": "string — what to look for",
-  "category": "correctness|security|performance|maintainability|operational-readiness|anti-pattern",
-  "type": "checklist|anti-pattern",
-  "severity": "critical|high|medium|low",
-  "tags": ["string"],
-  "created": "YYYY-MM-DD"
-}
-```
+`work/reviews.jsonl` (engineering pack): see `packs/engineering/WORK.fragment.md`.
 
 ---
 
@@ -274,7 +262,7 @@ Complete schema specifications for all data files in the AI Brain.
 
 | File | Contains |
 |------|---------|
-| `identity/values.yaml` | Core engineering values, principles, working style |
+| `identity/values.yaml` | Core values, principles, working style |
 | `operations/goals.yaml` | Quarterly OKRs with key results and progress |
 | `knowledge/learning.yaml` | Skills with proficiency levels and learning goals |
 | `network/circles.yaml` | Relationship tier definitions and member lists |

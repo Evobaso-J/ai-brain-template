@@ -70,7 +70,7 @@ validate_secrets() {
 }
 
 # No absolute home-directory literals in the deployable surface. Scoped on purpose:
-# engineering/projects.jsonl holds local repo paths deliberately (stale_brain.py
+# work/projects.jsonl holds local folder paths deliberately (stale_brain.py
 # reads them), and operations/streams/* are historical narrative. A repo-wide
 # check would fire constantly and be disabled within a day.
 validate_paths() {
