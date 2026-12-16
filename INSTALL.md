@@ -192,9 +192,10 @@ Tell the owner what happens next, then ask for a yes:
   `~/.agents/skills/` for Codex, Gemini CLI, Copilot CLI, Cursor or OpenCode.
 - If Claude Code is installed, a few keys are added to `~/.claude/settings.json` (nothing removed).
 - A background job saves the brain on every change (and pushes it, if it has a GitHub copy).
-  On macOS, also a daily health check and the end-of-day snapshot, which runs the client named
-  in `~/.config/ai-brain/agent`. On Linux, only the save-on-change job for now. On Windows
-  there are no background jobs yet: tell the owner the brain is saved only when they commit.
+  On macOS and Linux, also a daily health check and the end-of-day snapshot, which runs the client
+  named in `~/.config/ai-brain/agent`. On Windows there are no background jobs yet: tell the owner
+  the brain is saved only when they commit. On Linux, if setup prints the `loginctl enable-linger`
+  note, tell the owner the jobs run only while they are logged in, and give them that command.
 
 Then run `bash setup.sh` (it also fills the `{{REPO}}` placeholders). If it reports an existing global instructions file (e.g. `~/.claude/CLAUDE.md`) and the owner
 agreed to fold it in (Phase 7.6), run `bash agents/scripts/sync_machine.sh --adopt <that path>`
