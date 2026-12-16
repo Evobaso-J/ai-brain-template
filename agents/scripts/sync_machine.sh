@@ -96,7 +96,11 @@ if [ -n "$ADOPT" ]; then
     fi
     rm "$target"
   fi
-  ln -s "$src" "$target"
+  if ! link_make "$src" "$target"; then
+    # the link failed (Windows without Developer Mode): put the owner's file back
+    [ -n "${backup_dir:-}" ] && cp -p "$backup_dir/$(basename "$target")" "$target"
+    exit 1
+  fi
   echo "linked $(basename "$target") (adopted)"
   exit 0
 fi

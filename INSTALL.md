@@ -31,6 +31,17 @@ reads first. It holds who the owner is, how they work, their tools, projects and
 Greet in the owner's language, say in three lines what the brain is and that the install takes
 about 15 minutes of conversation. Confirm the language.
 
+**Which computer.** In PowerShell, or when `$env:OS` / `%OS%` is `Windows_NT`, it is Windows (do not
+ask `bash`: with WSL installed it answers from Linux). Otherwise run `uname -s`: `Darwin` is macOS,
+`MINGW…`/`MSYS…` is Windows (Git Bash), `Linux` is Linux; but `Linux` with `microsoft` in
+`/proc/version` is WSL: the brain then serves only agents running inside WSL, so say so and ask
+whether to continue. On Windows:
+- Every command in this file is bash. If your shell is PowerShell, run each one through Git Bash:
+  `& "$env:ProgramFiles\Git\bin\bash.exe" -lc "<command>"`. No Git Bash yet: Phase 2 installs Git
+  for Windows, which brings it.
+- `python3` in this file means the Python that works: on Windows try `python3`, then `python`,
+  then `py` (`python3` is often a Store placeholder that does nothing).
+
 ## Phase 2 — Get the brain folder
 
 Skip if you are already running inside a clone of this repository (`INSTALL.md` and `SKILL.md` in
@@ -61,7 +72,9 @@ Always local at this point, even if the owner has GitHub: the brain keeps full h
 local commits, and Phase 10 offers the GitHub copy once the brain exists. Do not bring GitHub up
 before then.
 
-No `git`? On macOS, `xcode-select --install`; otherwise ask the owner to install it, and wait.
+No `git`? On macOS, `xcode-select --install`; on Windows, `winget install --id Git.Git -e`
+(then open a new terminal so Git Bash is found); otherwise ask the owner to install it, and wait.
+No Python 3 on Windows: `winget install --id Python.Python.3.12 -e`.
 
 Work from inside the brain folder from now on.
 
@@ -192,10 +205,15 @@ Tell the owner what happens next, then ask for a yes:
   `~/.agents/skills/` for Codex, Gemini CLI, Copilot CLI, Cursor or OpenCode.
 - If Claude Code is installed, a few keys are added to `~/.claude/settings.json` (nothing removed).
 - A background job saves the brain on every change (and pushes it, if it has a GitHub copy).
-  On macOS and Linux, also a daily health check and the end-of-day snapshot, which runs the client
-  named in `~/.config/ai-brain/agent`. On Windows there are no background jobs yet: tell the owner
-  the brain is saved only when they commit. On Linux, if setup prints the `loginctl enable-linger`
+  Also a daily health check and the end-of-day snapshot, which runs the client named in
+  `~/.config/ai-brain/agent`. On Windows these are Task Scheduler tasks in the `\ai-brain\`
+  folder, and the brain checks for changes every 30 seconds instead of watching files. On Linux, if setup prints the `loginctl enable-linger`
   note, tell the owner the jobs run only while they are logged in, and give them that command.
+
+**Windows only, before setup:** links need Developer Mode. Ask the owner to turn it on: Start,
+type "developer settings", Enter, switch on "Developer Mode", confirm. Without it, skill folders
+still work (setup falls back to junctions) but the global instructions file cannot be linked, and
+setup says so.
 
 Then run `bash setup.sh` (it also fills the `{{REPO}}` placeholders). If it reports an existing global instructions file (e.g. `~/.claude/CLAUDE.md`) and the owner
 agreed to fold it in (Phase 7.6), run `bash agents/scripts/sync_machine.sh --adopt <that path>`
@@ -205,7 +223,7 @@ after an explicit yes for that command: it replaces their file with the link and
 
 ## Phase 9 — Check and hand over
 
-1. `python3 agents/scripts/brain_health.py` (macOS or Linux). Report problems, not the full log.
+1. `python3 agents/scripts/brain_health.py`. Report problems, not the full log.
 2. Summarize in at most 6 lines: what the brain knows now and where it lives.
 3. Give the owner the first thing to try: "Open a new session and ask: what do you know about me
    and my work?"
@@ -269,7 +287,7 @@ phase runs again. On a yes, go step by step and wait for the owner after each on
    Always `--private`: the brain holds names, goals and work details.
 5. **Sync.** Nothing to install: the background job sees the new `origin` and from now on pushes
    after every save. Check it: `git status -sb` shows `main...origin/main` with nothing ahead.
-   On macOS or Linux `python3 agents/scripts/brain_health.py` reports no unpushed commits.
+   `python3 agents/scripts/brain_health.py` reports no unpushed commits.
 6. Give them the link (`gh repo view --json url -q .url`) and one line on the second computer: open
    the agent there and say "install my brain from <link>" (Phase 2 handles it).
 
