@@ -19,16 +19,19 @@ os_install_deps() {
       *) echo "==> WARN: no known package manager: install inotify-tools by hand (auto-push on edit won't work)"; return 0 ;;
     esac
     echo "==> Installing inotify-tools..."
+    [ "$pm" = apt-get ] && sudo apt-get update -qq
     $cmd || echo "==> WARN: '$cmd' failed (auto-push on edit won't work)"
   fi
   # user timers and services run only while the owner is logged in, unless lingering is on
-  if command -v loginctl >/dev/null 2>&1 && [ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" = no ]; then
-    echo "==> Note: jobs run only while you are logged in. To run them always: loginctl enable-linger $USER"
+  if command -v loginctl >/dev/null 2>&1 && [ "$(loginctl show-user "${USER:-$(id -un)}" -p Linger --value 2>/dev/null)" = no ]; then
+    echo "==> Note: jobs run only while you are logged in. To run them always: loginctl enable-linger ${USER:-$(id -un)}"
   fi
 }
 
-# systemd expands % specifiers and $VARS inside unit values: double them to keep them literal
-_sd() { local v="${1//%/%%}"; printf '%s' "${v//\$/\$\$}"; }
+# systemd expands % specifiers in every unit value: double them to keep them literal
+_sd() { printf '%s' "${1//%/%%}"; }
+# ExecStart args are also quoted and $-expanded: escape \ and " too, and double $
+_sd_arg() { local v; v="$(_sd "$1")"; v="${v//\\/\\\\}"; v="${v//\"/\\\"}"; printf '%s' "${v//\$/\$\$}"; }
 
 # _sd_calendar "weekdays 18:00" -> "Mon..Fri 18:00:00"
 _sd_calendar() {
@@ -42,8 +45,12 @@ _sd_calendar() {
 os_schedule() {
   local name="$1" log="$2" when="$3"; shift 3
   local svc="ai-brain-$name.service" timer="ai-brain-$name.timer" exec="" a cal
-  for a in "$@"; do exec="$exec \"$(_sd "$a")\""; done
+  for a in "$@"; do exec="$exec \"$(_sd_arg "$a")\""; done
   mkdir -p "$_LINUX_UNITS"
+  # switching a job between always and calendar: stop what runs now before rewriting it
+  # one unit per call: disable aborts the whole call when one of the units does not exist
+  systemctl --user disable --now "$timer" 2>/dev/null
+  systemctl --user disable --now "$svc" 2>/dev/null
   if [ "$when" = always ]; then
     rm -f "$_LINUX_UNITS/$timer"
     cat >"$_LINUX_UNITS/$svc" <<UNIT
@@ -112,6 +119,10 @@ _sd_show() { systemctl --user show "$1" -p "$2" --value 2>/dev/null; }
 
 os_jobs_status() {
   local f name svc unit load exit running
+  for f in "$_LINUX_UNITS"/ai-brain-*.timer; do
+    # a timer whose service file is gone fires nothing useful
+    [ -e "$f" ] && [ ! -e "${f%.timer}.service" ] && { name="$(basename "$f" .timer)"; echo "${name#ai-brain-} no - no"; }
+  done
   for f in "$_LINUX_UNITS"/ai-brain-*.service; do
     [ -e "$f" ] || continue
     svc="$(basename "$f")"; name="${svc%.service}"; name="${name#ai-brain-}"
