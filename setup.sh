@@ -24,7 +24,7 @@ echo "==> Agent clients found:$FOUND"
 # Scheduled jobs run through agents/scripts/run_agent.sh with this client. Edit the file to switch.
 if [ ! -s "$HOME/.config/ai-brain/agent" ]; then
   mkdir -p "$HOME/.config/ai-brain"
-  for c in claude codex gemini agy copilot; do
+  for c in claude codex agy gemini copilot; do
     if command -v "$c" >/dev/null 2>&1; then echo "$c" > "$HOME/.config/ai-brain/agent"; break; fi
   done
 fi

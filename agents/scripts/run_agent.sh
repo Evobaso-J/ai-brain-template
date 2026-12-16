@@ -10,8 +10,11 @@
 #   claude   file edits scoped to the brain (Edit rules cover Write), git/gh and a few read-only commands.
 #   codex    sandbox: writes only inside the brain, network on so gh works.
 #   copilot  write + git/gh. Its write tool has no path scope: it can write outside the brain.
-#   gemini   auto_edit: edits files, runs no shell command, so no git or gh facts.
-#   agy      Antigravity CLI (Gemini CLI's successor), accept-edits: same limit as gemini.
+#   gemini   auto_edit: edits files, runs no shell command, so no git or gh facts. Google refuses
+#            personal (Code Assist for individuals) logins since Antigravity CLI replaced it in
+#            June 2026: only an API key or Vertex AI login still works. Prefer agy.
+#   agy      Antigravity CLI (Gemini CLI's successor), accept-edits: headless soft-denies shell
+#            commands, same limit as gemini.
 # OpenCode and Cursor have no supported headless mode here: scheduled jobs need one of the above.
 set -uo pipefail
 
@@ -24,12 +27,12 @@ if [ -n "$AGENT" ] && ! command -v "$AGENT" >/dev/null 2>&1; then
   exit 3
 fi
 if [ -z "$AGENT" ]; then
-  for c in claude codex gemini agy copilot; do
+  for c in claude codex agy gemini copilot; do
     if command -v "$c" >/dev/null 2>&1; then AGENT="$c"; break; fi
   done
 fi
 if [ -z "$AGENT" ]; then
-  echo "run_agent: no supported client on PATH (claude, codex, gemini, agy or copilot)" >&2
+  echo "run_agent: no supported client on PATH (claude, codex, agy, gemini or copilot)" >&2
   exit 127
 fi
 
@@ -52,7 +55,8 @@ case "$AGENT" in
     exec agy -p "$PROMPT" --mode accept-edits </dev/null
     ;;
   gemini)
-    exec gemini --approval-mode auto_edit --output-format text -p "$PROMPT" </dev/null
+    # --skip-trust: headless gemini exits 55 on a folder never trusted interactively
+    exec gemini --skip-trust --approval-mode auto_edit --output-format text -p "$PROMPT" </dev/null
     ;;
   copilot)
     exec copilot -p "$PROMPT" -s --no-ask-user \
