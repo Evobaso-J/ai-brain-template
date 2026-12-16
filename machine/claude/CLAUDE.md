@@ -1,6 +1,7 @@
 # My AI Brain
 
-<!-- This file is ~/.claude/CLAUDE.md (a symlink made by setup.sh), loaded in every session.
+<!-- This is the global instructions file: setup.sh links it into every installed agent client
+     (~/.claude/CLAUDE.md, ~/.codex/AGENTS.md, ~/.gemini/GEMINI.md…), loaded in every session.
      setup.sh fills in the brain path on the first run. Edit freely: the rules below are examples. -->
 
 My personal context OS lives at: `{{REPO}}/`
@@ -69,8 +70,5 @@ The ai-brain repo (`{{REPO}}`) commits itself within seconds of every edit
 
 ## Secrets
 
-Never ask the user to paste credentials, API tokens, PINs, or `sudo` passwords in chat.
-Call `mcp__secret-prompt__request_secret` directly without offering first (installed by setup.sh
-on macOS, see `machine/secret-prompt/`). Consume the returned `0600` file strictly inside the
-command that needs it (e.g. `"$(cat "$file")"` or `sudo -S -p '' <cmd> < "$file"`), and never
-print or copy its contents into chat.
+Never ask the user to paste credentials, API tokens, PINs, or `sudo` passwords in chat. Tell them
+which command to run in their own terminal instead.

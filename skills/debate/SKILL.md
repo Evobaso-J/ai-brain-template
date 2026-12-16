@@ -13,18 +13,21 @@ in the user's language.
 
 ## Step 0: input
 
-You need one question and 2 to 5 opinions. If the arguments do not make them clear, ask with
-AskUserQuestion once: question, opinions, useful context (constraints, company, budget, links).
+You need one question and 2 to 5 opinions. If the arguments do not make them clear, ask once, with
+your client's choice widget if it has one (e.g. `AskUserQuestion` in Claude Code), otherwise a
+numbered list in one message: question, opinions, useful context (constraints, company, budget, links).
 No further questions after that.
 
 Give each opinion a short name (e.g. "Vendor A", "Vendor B", "Status quo").
 
 ## Step 1: opening cases (in parallel)
 
-Spawn one advocate per opinion, all in the same message, `subagent_type: general-purpose`,
-no `model` override. The Agent tool does not accept `name`: note the `agentId` returned by each
-spawn, mapped to the opinion's name. You need it to write back with SendMessage (`to: <agentId>`),
-which resumes the agent with its full context. Prompt:
+Start one general-purpose sub-agent per opinion, all at once, with no model override, if your
+client supports sub-agents. Note the id each spawn returns, mapped to the opinion's name: you need
+it to write back to that agent with its full context (in Claude Code: `Agent` with
+`subagent_type: general-purpose`, then `SendMessage` with `to: <agentId>`). If your client has no
+sub-agents, or cannot write back to one, play each advocate in turn in this session and keep each
+case separate. Prompt:
 
 ```
 You are the advocate of "<opinion>" on the question: "<question>".
@@ -48,9 +51,9 @@ Wait for all the cases. Do not summarize or correct them.
 
 One round by default. With `--rounds N` run N (max 3).
 
-Send each advocate, via SendMessage (`to: <agentId>`), the full cases of the others, all in the
-same message. The answer arrives as the subagent's hand-back; the `task-notification` of the first
-turn may arrive after you send, ignore it and wait for the hand-back:
+Send each advocate the full cases of the others, all at once. Wait for each advocate's reply
+to this message, not a late notice about its first turn (in Claude Code, ignore a late
+`task-notification` and wait for the hand-back):
 
 ```
 Here are your opponents' cases: <full cases>.
@@ -63,7 +66,8 @@ From the second round on, pass only the rebuttals of the last round.
 
 ## Step 3: judge
 
-Spawn a new agent (`general-purpose`), not one of the advocates. Do not give it your preference
+Start a new general-purpose sub-agent (or, without sub-agents, a fresh pass in this session),
+not one of the advocates. Do not give it your preference
 or your summary: only question, context, cases and full rebuttals.
 
 ```

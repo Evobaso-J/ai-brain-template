@@ -2,8 +2,8 @@
 # End-of-day snapshot of what is still in flight.
 # Installed as launchd job com.ai-brain.eod by setup_launchd.sh (Mon-Fri 18:00).
 #
-# Runs `/eod --auto` headless: rebuilds the day's streams from the Claude session
-# transcripts, git, open PRs and (optionally) your issue tracker, and writes one file per stream under
+# Runs the eod skill in auto mode, headless, through run_agent.sh (the owner's agent client):
+# rebuilds the day's streams from the session transcripts (Claude Code only for now), git, open PRs and (optionally) your issue tracker, and writes one file per stream under
 # operations/streams/. `/pickup` reads those the morning after.
 #
 # It is the safety net, not the main path: the reboot that closes every terminal does not
@@ -11,8 +11,8 @@
 # a manual /eod: a stream file touched mid-day is not a closed day. Hand-written recaps are
 # preserved by the skill itself (it appends new facts, never overwrites them).
 #
-# Headless runs reach an issue tracker only through MCP tools whitelisted below. Add yours to
-# ALLOWED (e.g. "mcp__linear__*"); without one the skill degrades to sessions + git + gh.
+# Headless runs reach an issue tracker only through MCP tools the client allows; permissions live
+# in run_agent.sh. Without a tracker the skill degrades to sessions + git + gh.
 
 set -uo pipefail
 
@@ -31,20 +31,7 @@ notify() {
 
 log "=== eod snapshot starting ($TODAY) ==="
 
-if ! command -v claude >/dev/null 2>&1; then
-  log "SKIP: claude not on PATH ($PATH)."
-  exit 0
-fi
-
-# Scoped permissions: this job reads the day and writes the brain. Deliberately NOT
-# --dangerously-skip-permissions — anything unlisted prompts, and a headless prompt is a denial.
-ALLOWED=(
-  Read Grep Glob Edit Write TodoWrite Skill ToolSearch
-  "Bash(git:*)" "Bash(gh:*)" "Bash(sed:*)" "Bash(cat:*)" "Bash(ls:*)" "Bash(mkdir:*)" "Bash(wc:*)"
-  "Bash(python3 $BRAIN/agents/scripts/stale_brain.py:*)"
-)
-
-PROMPT='/eod --auto
+PROMPT='Read skills/eod/SKILL.md and run it in --auto mode.
 
 Unattended run. Do not ask questions. Write the stream files without waiting for confirmation,
 and mark every low-confidence deduction in the final report so it can be corrected tomorrow
@@ -56,12 +43,11 @@ REPORT="$(mktemp -t eod-report)"
 # actually dies, and it kills the safety net silently. A second attempt covers the transient;
 # two failures in a row mean the problem is real and the notification is worth reading.
 for attempt in 1 2; do
-  log "invoking claude (attempt $attempt/2)"
-  printf '%s' "$PROMPT" | (cd "$BRAIN" && claude -p \
-    --output-format text \
-    --permission-mode acceptEdits \
-    --allowedTools "${ALLOWED[@]}") >"$REPORT" 2>>"$LOG"
+  log "invoking agent (attempt $attempt/2)"
+  printf '%s' "$PROMPT" | bash "$SCRIPTS/run_agent.sh" >"$REPORT" 2>>"$LOG"
   STATUS=$?
+  # no client (127) or configured client missing (3): retrying cannot help
+  [[ $STATUS -eq 127 || $STATUS -eq 3 ]] && break
   [[ $STATUS -eq 0 ]] && break
   log "attempt $attempt failed (exit $STATUS)"
   [[ $attempt -eq 1 ]] && sleep 60
@@ -74,7 +60,7 @@ COUNT=0
 
 # A silent job is indistinguishable from a broken one.
 if [[ $STATUS -ne 0 ]]; then
-  log "FAILED: claude exited $STATUS"
+  log "FAILED: agent exited $STATUS"
   notify "End-of-day snapshot failed. See eod.log" "error"
 else
   log "done: $COUNT stream in operations/streams"

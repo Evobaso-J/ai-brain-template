@@ -22,9 +22,7 @@
     "sounds (hook entries applied only with --with-sounds)."
   ],
 
-  "permissionsAllow": [
-    "mcp__secret-prompt__request_secret"
-  ],
+  "permissionsAllow": [],
 
   "_example_extraKnownMarketplaces": {
     "my-marketplace": {

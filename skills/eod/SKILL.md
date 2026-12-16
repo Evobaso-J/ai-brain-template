@@ -1,6 +1,6 @@
 ---
 name: eod
-description: End-of-day close. Reads the Claude sessions of every stream, git, PRs and (optionally) the issue tracker, and rewrites for each stream in operations/streams/ one consolidated state file (where we are, decisions, open threads, next step, blocker), the only source /pickup restarts from. Use when the user says "/eod", "end of day", "wrap up", "I'm done for today", "save my work", "what is still pending", or when a restore point is needed before shutting down. Trigger - /eod.
+description: End-of-day close. Reads the agent sessions of every stream, git, PRs and (optionally) the issue tracker, and rewrites for each stream in operations/streams/ one consolidated state file (where we are, decisions, open threads, next step, blocker), the only source /pickup restarts from. Use when the user says "/eod", "end of day", "wrap up", "I'm done for today", "save my work", "what is still pending", or when a restore point is needed before shutting down. Trigger - /eod.
 user-invocable: true
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, ToolSearch, AskUserQuestion
 ---
@@ -11,6 +11,10 @@ The terminal dies on reboot, the brain does not. This skill writes into the brai
 morning needs to restart without remembering anything: where we were, what was decided, what the
 next step is. Sessions are not resumed: what matters ends up in the file.
 `/pickup` reads exactly what this skill writes.
+
+**Client support:** reading session transcripts (Step 1 and 1b) currently works only with Claude
+Code, which stores them in `~/.claude/projects/`. With another client, update the existing stream files from
+git, PRs and the tracker. Without transcripts no new stream is discovered, also in `--auto`.
 
 Modes: interactive (default) and `--auto` (the 18:00 launchd job, `agents/scripts/eod_snapshot.sh`;
 no questions).
@@ -115,7 +119,7 @@ Read a transcript as a digest: keep only user prompts and the assistant's text r
 calls, tool output, thinking and `<system-reminder>` blocks), capped at ~40 KB keeping the tail.
 A transcript no longer on disk: say so in Watch out.
 
-With more than 3 streams, one subagent per stream: pass it the stream file path and the session
+With more than 3 streams and a client that supports sub-agents, one sub-agent per stream: pass it the stream file path and the session
 ids, it returns the facts for the Step 2 sections (what changed, decisions with who/when, open
 threads with how far they got, traps). This keeps the digests out of your context.
 
@@ -188,7 +192,8 @@ Field rules:
 - No `priority` on the stream: priority lives only on the objective in `goals.yaml` (P0-P3) and
   the stream inherits it.
 - `objective`: the `id` of an objective in `goals.yaml`, or `none` (off roadmap, flagged in
-  Step 6). New stream, interactive: ask with `AskUserQuestion`, options = the objectives in
+  Step 6). New stream, interactive: ask with your client's choice widget if it has one (e.g.
+  `AskUserQuestion` in Claude Code), otherwise a numbered list; options = the objectives in
   priority order, "(Recommended)" on the one whose `linear:` is the issue's project, plus "none".
   In `--auto`: the objective whose `linear:` is the issue's project, otherwise `none`. On an
   existing stream do not change it.

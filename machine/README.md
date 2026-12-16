@@ -2,11 +2,12 @@
 
 Machine configuration: what it takes to make a new machine work like this one.
 
-Not a context module. No Claude session needs to read this folder: it sits at the
+Not a context module. No agent session needs to read this folder: it sits at the
 second level, next to `skills/` and `hooks/`, which is why it has a `README.md` and
 not a `MACHINE.md`. On purpose it does **not** appear in `machine/claude/CLAUDE.md`,
-even though that file lives here: that file is `~/.claude/CLAUDE.md` (symlink) and
-is loaded in every session, forever, while provisioning is a once-per-machine job.
+even though that file lives here: that file is the global instructions file, linked
+into every installed client (table below) and loaded in every session, forever,
+while provisioning is a once-per-machine job.
 
 ## What goes in here
 
@@ -14,10 +15,20 @@ Shipped with the template:
 
 | Path | Deploy | Ends up in |
 |---|---|---|
-| `claude/CLAUDE.md` | **symlink** | `~/.claude/CLAUDE.md` (plus `~/.gemini/GEMINI.md`, `~/.codex/AGENTS.md`, `~/.copilot/copilot-instructions.md`) |
-| `claude/settings-owned.json` | key-level merge | `~/.claude/settings.json` |
-| `secret-prompt/` | built + registered as MCP server (macOS) | `~/.local/bin/secret-prompt-mcp`, `claude mcp` |
-| `handoff/` | **symlink** | `~/.local/bin/handoff` |
+| `claude/CLAUDE.md` | **symlink**, per installed client | the global instructions path of each client (table below) |
+| `claude/settings-owned.json` | key-level merge, only if Claude Code is installed | `~/.claude/settings.json` |
+
+Where each client reads the global instructions and the skills. `setup.sh` links only
+the clients it finds:
+
+| Client | Global instructions | Skills dir |
+|---|---|---|
+| Claude Code | `~/.claude/CLAUDE.md` | `~/.claude/skills/` |
+| Codex CLI | `~/.codex/AGENTS.md` | `~/.agents/skills/` |
+| Gemini CLI | `~/.gemini/GEMINI.md` | `~/.agents/skills/` |
+| Copilot CLI | `~/.copilot/copilot-instructions.md` | `~/.agents/skills/` |
+| OpenCode | `~/.config/opencode/AGENTS.md` | `~/.agents/skills/` |
+| Cursor | not linked: add it in Cursor's rules settings by hand | `~/.agents/skills/` (unverified) |
 
 Optional, add your own (every step skips a missing file):
 
@@ -27,8 +38,8 @@ Optional, add your own (every step skips a missing file):
 | `node-versions` | opt-in (`--node`) | `fnm install` (one version per line, `default` after the default one) |
 | `macos/defaults.sh` | opt-in (`--macos-defaults`) | `defaults` domains |
 | `dotfiles/{zshrc,zprofile,bashrc,gitconfig}` | **symlink** | `~/.zshrc` and friends |
-| `claude/commands/*.md` | **symlink**, per file | `~/.claude/commands/` |
-| `claude/scripts/*.sh` | **symlink**, per file | `~/.claude/scripts/` |
+| `claude/commands/*.md` | **symlink**, per file (Claude Code) | `~/.claude/commands/` |
+| `claude/scripts/*.sh` | **symlink**, per file (Claude Code) | `~/.claude/scripts/` |
 | `vscode/{settings,keybindings}.json` | **copy** | `~/Library/Application Support/Code/User/` |
 
 ## Why symlink for the shell and copy for VS Code
@@ -45,7 +56,7 @@ and update the brain copy when you decide to.
 ## How to use it
 
 ```bash
-bash setup.sh                 # skills, hooks, global CLAUDE.md, dotfiles, commands, vscode
+bash setup.sh                 # skills, hooks, global instructions, dotfiles, commands, vscode
 bash setup.sh --install-brew  # + Homebrew packages (slow)
 bash setup.sh --macos-defaults --node
 ```
@@ -88,8 +99,9 @@ repo every moved window would become a new commit. The canonical form is a
 They survive only if you redo them by hand, and they are listed so you don't find
 out on the wrong day:
 
-- **Authentication**: `claude login`, `gh auth login`, other CLIs you use, and
-  `/mcp` inside Claude Code for OAuth MCP servers.
+- **Authentication**: the login of your agent client (e.g. `claude login`, `codex login`),
+  `gh auth login`, other CLIs you use, and OAuth MCP servers inside your client
+  (e.g. `/mcp` in Claude Code).
 - **Login items**: on recent macOS they go through `SMAppService`; no `defaults`
   domain touches them.
 - **Opaque plists** (e.g. `com.apple.symbolichotkeys`): export them from the old

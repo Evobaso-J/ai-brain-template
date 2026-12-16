@@ -5,8 +5,8 @@ green — and **before a human is asked to look at it**. Static checks prove the
 page still renders and the changed thing actually does something.
 
 Driven by the `agent-browser` CLI (Vercel Labs). Install it so it is on `PATH` for every shell and every
-subagent (e.g. via Homebrew), and allow-list `Bash(agent-browser:*)` in `~/.claude/settings.json` to avoid
-permission prompts.
+sub-agent (e.g. via Homebrew), and allow-list it in your client's permission settings to avoid permission
+prompts (in Claude Code: `Bash(agent-browser:*)` in `~/.claude/settings.json`).
 
 Consumers: `/pr-review-fix`, `/pr-split`.
 
@@ -101,7 +101,7 @@ Browser: ⚠️ /items/[slug] — 1 page error: TypeError: Cannot read propertie
 Browser: ⏭ skipped — backend-only diff
 ```
 
-## 6. Subagents
+## 6. Sub-agents
 
-The Skill tool only runs in the main conversation, so **a spawned agent cannot invoke `/agent-browser`**. Agents
-run the raw CLI shown above. Everything in this file works from a plain Bash call, which is the point.
+A sub-agent may not be able to invoke skills (in Claude Code the Skill tool only runs in the main conversation),
+so **do not count on a spawned agent invoking `/agent-browser`**. Agents run the raw CLI shown above. Everything in this file works from a plain Bash call, which is the point.

@@ -2,6 +2,8 @@
 
 Portable hook scripts for Claude Code. Brain owns the scripts; per-machine wiring lives in `~/.claude/settings.json`.
 
+Claude Code only: the hook format and wiring are Claude Code's, and `setup.sh` skips this step when Claude Code is not installed. Other clients run the brain without these hooks.
+
 ## How sync works
 
 `setup.sh` calls `agents/scripts/sync_hooks.sh`, which symlinks every executable file in this directory into `~/.claude/hooks/<name>` on the local machine. It never overwrites a pre-existing non-symlink entry.

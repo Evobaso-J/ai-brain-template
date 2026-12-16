@@ -1,20 +1,33 @@
 #!/bin/bash
 # Run once after cloning: bash setup.sh
-# Installs Claude Code (if needed), configures global context, and sets up daily sync.
+# Wires the brain into the agent clients already on this machine and sets up sync.
+# It installs no AI client: the brain is always installed from an agent the user has.
 set -e
 
 REPO="$(cd "$(dirname "$0")" && pwd)"
+source "$REPO/agents/scripts/link_common.sh"
 
-# 1. Install Claude Code if not present
-if ! command -v claude &> /dev/null; then
-  echo "==> Installing Claude Code..."
-  curl -fsSL https://claude.ai/install.sh | bash
-  if ! command -v claude &> /dev/null; then
-    echo "ERROR: Claude Code installation failed" >&2
-    exit 1
-  fi
-else
-  echo "==> Claude Code already installed: $(claude --version)"
+# 1. Find the agent clients on this machine
+FOUND=""
+for c in $BRAIN_CLIENTS; do
+  if client_present "$c"; then FOUND="$FOUND $c"; fi
+done
+if [ -z "$FOUND" ]; then
+  echo "ERROR: no agent client found (looked for: $BRAIN_CLIENTS)." >&2
+  echo "       Install the brain from inside the agent you use: see INSTALL.md." >&2
+  exit 1
+fi
+echo "==> Agent clients found:$FOUND"
+# Scheduled jobs run through agents/scripts/run_agent.sh with this client. Edit the file to switch.
+if [ ! -s "$HOME/.config/ai-brain/agent" ]; then
+  mkdir -p "$HOME/.config/ai-brain"
+  for c in claude codex gemini copilot; do
+    if command -v "$c" >/dev/null 2>&1; then echo "$c" > "$HOME/.config/ai-brain/agent"; break; fi
+  done
+fi
+if [ ! -s "$HOME/.config/ai-brain/agent" ]; then
+  echo "==> WARN: no client here can run scheduled jobs (needs claude, codex, gemini or copilot):"
+  echo "         the end-of-day snapshot is not scheduled"
 fi
 
 # 2. ~/.claude/CLAUDE.md is a symlink to machine/claude/CLAUDE.md, made by
@@ -27,9 +40,11 @@ if grep -q '{{REPO}}' "$GLOBAL_MD"; then
   echo "==> Filled in the brain path in machine/claude/CLAUDE.md"
 fi
 
-# 3. Merge permissions into ~/.claude/settings.json
+# 3. Merge permissions into ~/.claude/settings.json (Claude Code only)
 # Reports its own outcome per key — no blind "Configured" line here.
-python3 "$REPO/agents/scripts/merge_settings.py" "$REPO"
+if client_present claude; then
+  python3 "$REPO/agents/scripts/merge_settings.py" "$REPO"
+fi
 
 # 4. Install file watcher for auto-push
 case "$(uname)" in
@@ -77,16 +92,18 @@ case "$(uname)" in
     ;;
 esac
 
-# 6. Install personal skills into ~/.claude/skills/ (symlinks)
+# 6. Link skills into each client: ~/.claude/skills/ and/or ~/.agents/skills/
 bash "$REPO/agents/scripts/sync_skills.sh" "$REPO"
-echo "==> Personal skills linked into ~/.claude/skills/"
+echo "==> Skills linked into the agent clients found"
 
 # 7. Install personal hook scripts into ~/.claude/hooks/ (symlinks).
 #    The wiring into ~/.claude/settings.json is done by step 3 (merge_settings.py),
 #    from the declaration in machine/claude/settings-owned.json. It used to be a
 #    manual paste; that never actually got pasted — see hooks/README.md.
-bash "$REPO/agents/scripts/sync_hooks.sh" "$REPO"
-echo "==> Personal hook scripts linked into ~/.claude/hooks/"
+if client_present claude; then
+  bash "$REPO/agents/scripts/sync_hooks.sh" "$REPO"
+  echo "==> Personal hook scripts linked into ~/.claude/hooks/"
+fi
 
 # 8. Deploy machine/ — global CLAUDE.md, and any dotfiles, Claude commands/scripts
 #    or VS Code config you add there (see machine/README.md).
@@ -154,14 +171,5 @@ else
   echo "==> Node versions: skipped (pass --node to install)"
 fi
 
-# 12. Out-of-terminal secret prompt (macOS AppKit card + MCP server).
-bash "$REPO/machine/secret-prompt/setup-secret-prompt.sh" "$REPO" \
-  || echo "==> WARN: secret-prompt not installed (needs swiftc + node) — re-run setup.sh later"
-
-# 13. handoff CLI: extra Claude accounts + Claude/Gemini conversation switch.
-chmod +x "$REPO/machine/handoff/handoff.py"
-mkdir -p "$HOME/.local/bin"
-ln -sfn "$REPO/machine/handoff/handoff.py" "$HOME/.local/bin/handoff"
-
-echo "==> Done. ai-brain is now available in all Claude sessions."
+echo "==> Done. The brain is available in every session of:$FOUND"
 echo "    Optional: bash setup.sh --install-brew --macos-defaults --node"

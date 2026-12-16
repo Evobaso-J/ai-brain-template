@@ -77,7 +77,7 @@ linear: ENG-1234              # one issue id (Linear or another tracker) or empt
 prs: acme/web#5173            # <owner>/<repo>#<n>, comma separated, no notes; or empty
 cwd: ~/projects/my-repo-worktrees/feature-x
 branch: feature/...
-session_id: 4e92ffa4-...      # Claude sessions to resume, comma separated, newest first; the reboot-proof part
+session_id: 4e92ffa4-...      # agent sessions digested, comma separated, newest first; the reboot-proof part
 next_step: ...                # concrete action, not a theme
 blocker:                      # required when status is blocked
 resume_on:                    # optional YYYY-MM-DD: /pickup does not open the stream before this date
@@ -142,11 +142,11 @@ objective's level; `rank` orders streams inside the same objective.
 The terminal does not survive a reboot, the brain does. So the day gets saved as a set of
 stream files, and the morning reopens them.
 
-1. `/eod` at the end of the day — rebuilds the streams from the Claude session transcripts
-   (`~/.claude/projects/`), git, open PRs and the issue tracker if connected, and writes
+1. `/eod` at the end of the day — rebuilds the streams from the agent session transcripts
+   (Claude Code only for now: `~/.claude/projects/`), git, open PRs and the issue tracker if connected, and writes
    `streams/<id>.md` with recap, `next_step` and `session_id`.
 2. `/pickup` the morning after — opens one terminal window per stream in its `cwd` and starts
-   Claude on a recap of that task.
+   the agent on a recap of that task (Claude Code in iTerm only for now).
 3. The `com.ai-brain.eod` launchd job (Mon-Fri 18:00) runs `/eod --auto` when the day was not
    closed by hand. It skips itself if it was.
 4. `/eod` never publishes and never touches a branch.

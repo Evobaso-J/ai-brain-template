@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Symlink personal skills into ~/.claude/skills/.
+# Symlink personal skills into every installed agent client: ~/.claude/skills/ for Claude Code,
+# ~/.agents/skills/ for the clients that read the shared folder (Codex, Gemini CLI, Copilot CLI,
+# Cursor, OpenCode).
 # Two phases:
 #   1. Local skills    — symlink from <brain>/skills/<name>/
 #   2. External skills — entries in <brain>/skills/external.tsv. Two row forms:
@@ -19,12 +21,28 @@ if [ ! -d "$BRAIN/skills" ]; then
   exit 1
 fi
 
-GLOBAL_SKILLS="$HOME/.claude/skills"
 CACHE_DIR="$HOME/.cache/ai-brain/skills"
 EXTERNAL_FILE="$BRAIN/skills/external.tsv"
 
-mkdir -p "$GLOBAL_SKILLS"
+SKILL_DIRS=()
+if client_present claude; then SKILL_DIRS+=("$HOME/.claude/skills"); fi
+for c in codex gemini copilot opencode cursor; do
+  if client_present "$c"; then SKILL_DIRS+=("$HOME/.agents/skills"); break; fi
+done
+if [ "${#SKILL_DIRS[@]}" -eq 0 ]; then
+  echo "skip   skills (no agent client found)"
+  exit 0
+fi
 link_init
+
+# link_skill <src> <name> [label]: one link per client skills dir.
+link_skill() {
+  local d
+  for d in "${SKILL_DIRS[@]}"; do
+    mkdir -p "$d"
+    link_one "$1" "$d/$2" "${3:-}"
+  done
+}
 
 # --- Phase 1: local skills -------------------------------------------------
 # On a machine where ~/.claude/skills is itself a symlink to <brain>/skills,
@@ -32,11 +50,12 @@ link_init
 # anyway is what produced the committed skills/exodia symlink. Detect it once
 # and say so, instead of emitting one bogus "exists, not managed" per skill
 # (18 of them on the machine where this was written).
-SKILLS_DIR_RESOLVED="$(link_resolve_path "$GLOBAL_SKILLS")"
-if [ "$SKILLS_DIR_RESOLVED" = "$BRAIN/skills" ]; then
-  echo "skip   local skills ($GLOBAL_SKILLS is the brain itself — already in place)"
-  LINK_SKIPPED=$((LINK_SKIPPED + 1))
-else
+for skills_dir in "${SKILL_DIRS[@]}"; do
+  if [ "$(link_resolve_path "$skills_dir")" = "$BRAIN/skills" ]; then
+    echo "skip   local skills ($skills_dir is the brain itself — already in place)"
+    LINK_SKIPPED=$((LINK_SKIPPED + 1))
+    continue
+  fi
   for dir in "$BRAIN"/skills/*/; do
     name="$(basename "$dir")"
     src="${dir%/}"
@@ -45,9 +64,10 @@ else
       LINK_SKIPPED=$((LINK_SKIPPED + 1))
       continue
     fi
-    link_one "$src" "$GLOBAL_SKILLS/$name"
+    mkdir -p "$skills_dir"
+    link_one "$src" "$skills_dir/$name"
   done
-fi
+done
 
 # --- Phase 2: external skills ----------------------------------------------
 # NOTE: every name listed in external.tsv must also be listed in .gitignore.
@@ -78,7 +98,7 @@ if [ -f "$EXTERNAL_FILE" ]; then
           LINK_WARNED=$((LINK_WARNED + 1))
           continue
         fi
-        link_one "$local_path" "$GLOBAL_SKILLS/$name" "(local)"
+        link_skill "$local_path" "$name" "(local)"
         ;;
       *)
         cache_path="$CACHE_DIR/$name"
@@ -111,7 +131,7 @@ if [ -f "$EXTERNAL_FILE" ]; then
             LINK_WARNED=$((LINK_WARNED + 1))
           fi
         fi
-        link_one "$cache_path${subpath:+/$subpath}" "$GLOBAL_SKILLS/$name" "(cached)"
+        link_skill "$cache_path${subpath:+/$subpath}" "$name" "(cached)"
         ;;
     esac
   done < "$EXTERNAL_FILE"

@@ -6,7 +6,8 @@ task needs. Your agent installs it by interviewing you.
 
 ## Quick start
 
-Open the AI agent you already use, such as Claude Code, T3, Codex or Gemini CLI, and tell it:
+Open the AI agent you already use, such as Claude Code, Codex, Gemini CLI, Copilot CLI, Cursor or
+OpenCode, and tell it:
 
 ```text
 Install my AI brain following https://github.com/Evobaso-J/ai-brain-template/blob/main/INSTALL.md
@@ -54,9 +55,9 @@ Loading levels:
 | `work/`        | Projects, tools, decisions and playbooks, tailored to your role |
 | `packs/`       | Optional role packs, for example `engineering` with code review and PR skills |
 | `agents/`      | Automation scripts                                  |
-| `skills/`      | Workflow skills such as `/eod` and `/pickup`, linked into `~/.claude/skills/` |
+| `skills/`      | Workflow skills such as `/eod` and `/pickup`, linked into each installed client's skills folder |
 | `hooks/`       | Claude Code hook scripts, linked into `~/.claude/hooks/` |
-| `machine/`     | Machine config: the global `CLAUDE.md`, the settings the brain owns, CLI tools. See [machine/README.md](machine/README.md) |
+| `machine/`     | Machine config: the global instructions file, the settings the brain owns, CLI tools. See [machine/README.md](machine/README.md) |
 
 ## Design principles
 
@@ -76,15 +77,14 @@ bash setup.sh
 
 `setup.sh` does the following:
 
-1. Installs [Claude Code](https://claude.ai/download) if it is missing.
-2. Fills in the brain path in `machine/claude/CLAUDE.md`. Step 8 links that file as `~/.claude/CLAUDE.md`, so Claude finds the brain from any terminal and reads `SKILL.md` first. Any edit to `~/.claude/CLAUDE.md` is an edit in the repo, and the watcher commits it. Setup never overwrites an existing real `~/.claude/CLAUDE.md`. It warns instead, and `bash agents/scripts/sync_machine.sh --adopt ~/.claude/CLAUDE.md` hands that file over and keeps a backup.
-3. Merges the keys the brain owns into `~/.claude/settings.json`: repo permissions, plugins, marketplaces, the status line and hook wiring. It never touches personal preferences such as `model`, `effortLevel` or `skillOverrides`. The list is in `machine/claude/settings-owned.json`.
+1. Looks for the agent clients it supports (`claude`, `codex`, `gemini`, `copilot`, `opencode`, `cursor`) and configures only the ones it finds. It installs no AI client: if it finds none, it stops with an error. The first one it finds among `claude`, `codex`, `gemini` and `copilot` goes into `~/.config/ai-brain/agent`, the client the scheduled jobs run with; edit that file to switch.
+2. Fills in the brain path in the global instructions file, `machine/claude/CLAUDE.md`. Step 8 links that file into each client it found (for example `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`; full list in [machine/README.md](machine/README.md)), so your agent finds the brain from any terminal and reads `SKILL.md` first. Any edit to a linked file is an edit in the repo, and the watcher commits it. Setup never overwrites an existing real file there. It warns instead, and `bash agents/scripts/sync_machine.sh --adopt <path>` hands that file over and keeps a backup.
+3. If Claude Code is installed, merges the keys the brain owns into `~/.claude/settings.json`: repo permissions, plugins, marketplaces, the status line and hook wiring. It never touches personal preferences such as `model`, `effortLevel` or `skillOverrides`. The list is in `machine/claude/settings-owned.json`.
 4. Installs `fswatch` on macOS or `inotify-tools` on Linux for the sync watcher.
 5. Sets up automatic git sync, with launchd on macOS and systemd on Linux. It commits on every edit and pushes only if the brain has a remote. On macOS it also schedules the end-of-day snapshot and the daily health check, plus the weekly worktree cleanup if the engineering pack is installed. See `agents/AGENTS.md`.
-6. Symlinks the skills in `skills/`, and the ones listed in `skills/external.tsv`, into `~/.claude/skills/`.
-7. Symlinks the hook scripts into `~/.claude/hooks/`.
+6. Symlinks the skills in `skills/`, and the ones listed in `skills/external.tsv`, into `~/.claude/skills/` if Claude Code is installed, and into `~/.agents/skills/` if a client that reads it is installed (Codex, Gemini CLI, Copilot CLI, Cursor, OpenCode).
+7. If Claude Code is installed, symlinks the hook scripts into `~/.claude/hooks/`.
 8. Deploys `machine/`. See [machine/README.md](machine/README.md).
-9. Installs the `secret-prompt` MCP server on macOS and the `handoff` CLI into `~/.local/bin`.
 
 Three more steps are opt-in. You re-run `setup.sh` to pick up a new skill, and that run must not
 start a long Homebrew install every time. Each step needs its file in `machine/`:

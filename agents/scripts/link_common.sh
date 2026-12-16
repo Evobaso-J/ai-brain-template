@@ -13,18 +13,32 @@
 # never overwrites an existing entry that we did not create.
 #
 
-# Resolve the brain root: explicit argument, then the path recorded in the
-# global CLAUDE.md, then the conventional location.
+# Resolve the brain root: explicit argument, else the repo this script lives in
+# (agents/scripts/ is two levels below the root). No client config is needed.
 link_resolve_brain() {
   local brain="${1:-}"
   if [ -z "$brain" ]; then
-    # CLAUDE.md writes the path as ~/projects/ai-brain: keep the ~ and expand it.
-    brain="$(grep -oE '~?/[A-Za-z0-9._/-]*ai-brain' "$HOME/.claude/CLAUDE.md" 2>/dev/null | head -1 || true)"
-    brain="${brain/#\~/$HOME}"
-    brain="${brain:-$HOME/projects/ai-brain}"
+    brain="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
   fi
   printf '%s\n' "$brain"
 }
+
+# client_present <client>: the agent client is on PATH or has its config dir.
+# The brain installs no client; it only wires the ones already on the machine.
+client_present() {
+  local dir
+  case "$1" in
+    claude)   dir="$HOME/.claude" ;;
+    codex)    dir="$HOME/.codex" ;;
+    gemini)   dir="$HOME/.gemini" ;;
+    copilot)  dir="$HOME/.copilot" ;;
+    opencode) dir="$HOME/.config/opencode" ;;
+    cursor)   dir="$HOME/.cursor" ;;
+    *) return 1 ;;
+  esac
+  command -v "$1" >/dev/null 2>&1 || [ -d "$dir" ]
+}
+BRAIN_CLIENTS="claude codex gemini copilot opencode cursor"
 
 # Resolve one level of symlink. Avoids `realpath -m`, absent on stock macOS.
 link_resolve_path() {
