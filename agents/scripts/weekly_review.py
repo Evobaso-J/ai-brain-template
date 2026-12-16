@@ -39,13 +39,6 @@ def main():
     week_start, week_end = week_range()
     print(f"\n=== Weekly Review: {week_start} → {week_end} ===\n")
 
-    # Open tasks
-    todos_path = os.path.join(BRAIN_ROOT, "operations/todos.md")
-    if os.path.exists(todos_path):
-        with open(todos_path) as f:
-            print("## Open Tasks\n")
-            print(f.read())
-
     # Recent decisions
     decisions = load_jsonl(os.path.join(BRAIN_ROOT, "operations/decisions.jsonl"))
     recent = [d for d in decisions if d.get("date", "") >= week_start]

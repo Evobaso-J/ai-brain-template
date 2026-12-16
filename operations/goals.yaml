@@ -1,23 +1,43 @@
-# OKRs and objectives
-# Updated quarterly
+# Quarter objectives + work rules. Read by /eod and /pickup.
+# Objectives say what you spend capacity on; growth says how. When feedback changes
+# the rules, update this file, not the skills.
 
-current_quarter: ""   # e.g. Q2 2026
+current_quarter: ""   # e.g. Q1 2027
 
+# priority: P0-P3, the only source of priority. A stream inherits its objective's priority,
+# and `rank` orders it inside the objective. /pickup opens P0-P2 streams on its own.
+# due_date is required for P0-P2 (a date, or `ongoing`).
+# scope: work | personal, required. /eod, /pickup and the growth checks read only `work`:
+# a `personal` objective never ends up in work updates. Personal streams
+# (operations/personal/streams/) link only to `personal` objectives.
 objectives:
-  - objective: ""
-    key_results:
-      - kr: ""
-        target: ""
-        current: ""
-        status: "on-track|at-risk|done"
-    notes: ""
+  - id: ""             # short slug, referenced by streams as `objective:`
+    scope: work
+    priority: P1
+    due_date: ""       # YYYY-MM-DD or ongoing
+    linear: ""         # optional: tracker project/issue id
+    outcome: ""        # what is true for users/the team when this is done, not the output
+    progress: ""       # optional: dated note on where it stands
+    stop_if: ""        # limit set upfront: "if by X I don't have Y, I cut it"
 
-  - objective: ""
-    key_results:
-      - kr: ""
-        target: ""
-        current: ""
-        status: "on-track|at-risk|done"
-    notes: ""
+# Objectives closed this quarter.
+closed: []
+#  - id: ""
+#    scope: work
+#    priority: P2
+#    closed_at: YYYY-MM-DD
+#    outcome: ""
+#    note: ""
+
+# Parked by choice. They open no stream until they move up into objectives.
+# Order = priority.
+backlog: []
+
+# Work rules. Read by the capacity gate in AGENTS.md and by /pickup.
+growth:
+  max_active_streams: 3
+  stream_requires: [objective, stop_if]
+  new_input_without_capacity: "push back: either something in progress slips, or this waits"
+  report_as: outcome   # talk about outcomes, not output
 
 previous_quarters: []

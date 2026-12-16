@@ -12,6 +12,8 @@ Active projects, tech stack, architecture decisions, debugging playbooks, and de
 | `decisions.jsonl` | Architecture Decision Records (ADRs) — append-only |
 | `playbooks.jsonl` | Debugging playbooks — recurring patterns, incident learnings |
 | `reviews.jsonl` | Code review checks and anti-patterns — append-only |
+| `plans/` | Implementation plans, one Markdown file per piece of work |
+| `templates/` | Reusable engineering templates (PR bodies, config skeletons) |
 
 ## Schema
 
@@ -47,6 +49,14 @@ Active projects, tech stack, architecture decisions, debugging playbooks, and de
 | `expert` | 5+ years, deep knowledge — assume full familiarity |
 | `proficient` | 2–5 years, solid — may need occasional reminders |
 | `learning` | < 2 years — explain from first principles |
+
+## Dev loop (canonical sequence)
+
+The day-to-day loop is encoded in skills, not run by hand. This is the narrative map — the logic
+and guardrails live in each skill (don't duplicate them here).
+
+1. **Review** → `/pr-review-fix` on an open PR: one bounded review-fix pass, then a single
+   re-review. `/pr-split` when the PR is too large to converge. Human merges.
 
 ## Workflows
 
@@ -99,4 +109,9 @@ Active projects, tech stack, architecture decisions, debugging playbooks, and de
 - Cross-reference with operations/goals.yaml — projects should map to objectives via `goals_ref`.
 - ADRs are for non-obvious architectural choices. Don't create one for standard/obvious decisions.
 - Playbooks are for patterns you've hit more than once, or incidents expensive enough to document after the first time.
+
+- **Save when**: a dead end cost more than ~30 minutes and can recur (playbook, with greppable
+  symptoms); a technical choice rejected alternatives (ADR); a project changes status or stops; a
+  tool or convention changes what you would recommend next time.
+- **Don't save**: what git history, the PR or the repo's own docs already tell.
 </instructions>

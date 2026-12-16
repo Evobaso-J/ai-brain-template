@@ -1,6 +1,6 @@
 ---
 name: ai-brain
-description: This skill should be used when the user asks to "add a task", "log a decision", "save bookmark", "prep for meeting", "weekly review", "write a post", "check my voice", "add a project", "log an ADR", "debug playbook", or mentions personal brand, content, network, operations, or engineering context.
+description: This skill should be used when the user asks to "add a task", "log a decision", "save bookmark", "prep for meeting", "weekly review", "write a post", "check my voice", "add a project", "log an ADR", "debug playbook", "note this", "remember this", "we decided", "from now on", "what do I have pending", "update the brain", "what is stale" — and ALSO without being asked, whenever a capture trigger in AGENTS.md fires: a decision with rejected alternatives, a brain entry proved wrong, a dead end worth a playbook, a measured number, a person's role discovered, a commitment made, or a piece of work that went idle.
 version: 1.0.0
 ---
 
@@ -24,7 +24,15 @@ Activate this skill when the user:
 - Captures project ideas, ADRs, stack entries, or debugging playbooks
 - Asks "what am I working on" / "what's in my stack"
 
-**Trigger phrases**: "add a task", "my priorities", "log a decision", "save this link", "prep for meeting with X", "who is Y", "weekly review", "write a post", "my voice", "add a project", "what am I working on", "log an ADR", "debug playbook".
+And — this is the half that used to be missing — **without being asked**, when a situation in the
+`AGENTS.md` "Capture Triggers" table fires. Those triggers are keyed on what happened, not on a
+request: nobody says "log this". Check them at the end of any substantial piece of work.
+
+**Trigger phrases**: "add a task", "my priorities", "log a decision", "save this link", "prep for meeting with X", "who is Y", "weekly review", "write a post", "my voice", "add a project", "what am I working on", "log an ADR", "debug playbook", "today's priorities", "note this", "remember this", "we decided", "from now on", "what do I have pending", "wrapping up the day", "let's resume", "update the brain", "what is stale".
+
+**Fast capture**: append one line to `~/notes.txt` and stop there — no routing, no questions.
+Ask Claude to empty that file into the brain later. When the choice is between a
+perfect entry and no entry, take the line in `notes.txt`.
 
 ## Core Concepts
 
@@ -42,7 +50,7 @@ Max 2 hops from request to data.
 
 - **JSONL** (`.jsonl`): append-only logs — ideas, posts, contacts, interactions, decisions, projects, stack, playbooks, reviews
 - **YAML** (`.yaml`): structured configs — goals, values, circles, learning
-- **Markdown** (`.md`): narrative content — voice, brand, calendar, todos, notes
+- **Markdown** (`.md`): narrative content — voice, brand, calendar, streams, notes
 - **XML** (`.xml`): complex prompts — content generation templates
 
 ### Append-Only Data Integrity
@@ -61,7 +69,7 @@ ai-brain/
 ├── content/       → Ideas, drafts, posts, calendar
 ├── knowledge/     → Bookmarks, research, learning
 ├── network/       → Contacts, interactions, intros
-├── operations/    → Todos, goals, decisions, meetings, metrics
+├── operations/    → Streams, goals, decisions, meetings, metrics
 ├── engineering/   → Projects, ideas, stack, ADRs, playbooks, reviews
 └── agents/        → Automation scripts
 ```
@@ -96,7 +104,9 @@ Personal CRM with relationship tiers (defined in `circles.yaml`):
 
 ### Operations Module
 
-Productivity system with explicit priority levels:
+Work runs as streams (`operations/streams/`), each tied to an objective in `goals.yaml`, which
+holds the priority, due date, expected outcome, and the `growth` rules (max active streams).
+New work goes through the capacity gate in `AGENTS.md`. Objective priority levels:
 - **P0** — critical / blocking / today
 - **P1** — important / this week
 - **P2** — planned / this month
@@ -130,7 +140,7 @@ Builder's log:
 ```
 1. Look up contact: network/contacts.jsonl
 2. Get history: network/interactions.jsonl
-3. Check pending: operations/todos.md
+3. Check pending: operations/streams/
 4. Generate brief with context
 ```
 
@@ -140,7 +150,7 @@ Builder's log:
 1. Run: python agents/scripts/weekly_review.py
 2. Review metrics in operations/metrics.jsonl
 3. Check stale contacts: agents/scripts/stale_contacts.py
-4. Update goals progress in operations/goals.yaml
+4. Review operations/goals.yaml: due dates, stop_if, objectives done or slipped
 5. Plan next week in content/calendar.md
 ```
 
@@ -159,8 +169,8 @@ Builder's log:
 **Input**: "Remind me to ship the caveman plugin this week"
 
 **Process**:
-1. Ask priority (P0–P3) if not given
-2. Append to `operations/todos.md` under the correct priority section
+1. Run the capacity gate (`AGENTS.md`): objective + `stop_if`; push back if over capacity
+2. Create or update a stream in `operations/streams/<id>.md` with that objective
 3. Confirm saved
 
 ### Example: Contact Lookup
@@ -170,7 +180,7 @@ Builder's log:
 **Process**:
 1. Search `network/contacts.jsonl` for "Sarah Chen"
 2. Pull recent entries from `network/interactions.jsonl`
-3. Check `operations/todos.md` for pending items involving Sarah
+3. Check `operations/streams/` for pending items involving Sarah
 4. Compile brief: role, context, last discussed, follow-ups
 
 ## Guidelines
@@ -178,7 +188,7 @@ Builder's log:
 1. **Voice First** — read `identity/voice.md` before any content generation
 2. **Append Only** — never delete JSONL entries; archive instead
 3. **Rationale Required** — decisions/ADRs must include `rationale`
-4. **Explicit Priority** — tasks must carry P0/P1/P2/P3; ask if missing
+4. **Explicit Objective** — work streams carry an objective from `goals.yaml` (or `none`) and inherit its priority; ask if missing
 5. **ID Format** — `{type}_{YYYYMMDD}_{HHMMSS}` for all new entries
 6. **Read Before Write** — check for duplicates before appending
 7. **Cross-Reference** — knowledge informs content, network informs operations, engineering informs identity
@@ -194,8 +204,9 @@ Internal:
 - [Operations Module](./operations/OPERATIONS.md)
 - [Engineering Module](./engineering/ENGINEERING.md)
 - [Agent Scripts](./agents/AGENTS.md)
-- [Behavioral Rules](./AGENT.md)
+- [Behavioral Rules](./AGENTS.md)
 - [File Schemas](./references/file-formats.md)
+- [Browser Check (agent-browser)](./references/browser-check.md) — post-development verification round shared by the PR skills
 
 External:
 - [Agent Skills for Context Engineering](https://github.com/muratcankoylan/Agent-Skills-for-Context-Engineering) — structural reference

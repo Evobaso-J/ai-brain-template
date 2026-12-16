@@ -2,10 +2,8 @@
 .DS_Store
 Thumbs.db
 
-# Logs
+# Logs (sync daemon and launchd jobs)
 *.log
-agents/scripts/sync.log
-agents/scripts/daily_sync.log
 
 # Editor
 .vscode/
@@ -15,3 +13,39 @@ agents/scripts/daily_sync.log
 
 # Backups
 *.bak
+
+# --- External skills: local symlinks, not repo content ---
+# When ~/.claude/skills IS <brain>/skills, the symlinks sync_skills.sh creates
+# for the rows of skills/external.tsv land INSIDE the repo. Unignored, the
+# daemon would commit them as absolute-path symlinks.
+# RULE: every name in skills/external.tsv must be listed here as /skills/<name>.
+
+# --- Skills synced from claude.ai: written by Claude Code, not by the brain ---
+/skills/synced/
+
+# --- Secrets: never in the repo ---
+# The daemon runs `git add -A` with no human review, so these patterns are
+# the first barrier. The second is validate_secrets() in watch_and_push.sh.
+.env
+.env.*
+*.local
+**/env
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+.netrc
+.credentials.json
+
+# --- Machine state: generate it, don't mirror it ---
+# macOS plists are binary, rewritten by the OS, and produce no readable diff.
+*.plist
+Brewfile.lock.json
+
+# --- Per-machine local overrides ---
+.claude/settings.local.json
+
+# --- Python bytecode: never in the repo ---
+# .pyc files embed absolute paths, which trip the path guard in watch_and_push.sh.
+__pycache__/
+*.pyc

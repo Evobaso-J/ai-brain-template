@@ -8,7 +8,7 @@ context through progressive disclosure.
 Two routing files, three-level loading:
 
 - `SKILL.md` — master manifest. Activation triggers, module tree, workflows, guidelines.
-- `AGENT.md` — behavioral rules, file conventions, request → action decision table.
+- `AGENTS.md` — behavioral rules, capture triggers, file conventions, request → action decision table.
 
 Loading levels:
 
@@ -24,10 +24,12 @@ Loading levels:
 | `content/`     | Ideas, drafts, published posts (blog, threads, talks) |
 | `knowledge/`   | Bookmarks, learning tracks, research notes          |
 | `network/`     | Contacts, relationships, meeting history            |
-| `operations/`  | Tasks, goals, decisions, metrics                    |
+| `operations/`  | Streams, goals, decisions, metrics                  |
 | `engineering/` | Active projects, tech stack                         |
 | `agents/`      | Automation scripts                                  |
-| `skills/`      | Per-repo sub-skills (optional)                      |
+| `skills/`      | Workflow skills (`/eod`, `/pickup`, …), linked into `~/.claude/skills/` |
+| `hooks/`       | Claude Code hook scripts, linked into `~/.claude/hooks/` |
+| `machine/`     | Machine config: global `CLAUDE.md`, settings the brain owns, CLI tools — see [machine/README.md](machine/README.md) |
 
 ## Design Principles
 
@@ -60,9 +62,23 @@ bash setup.sh
 This will:
 
 1. Install [Claude Code](https://claude.ai/download) if not already present
-2. Configure `~/.claude/CLAUDE.md` (global only) so Claude discovers ai-brain from any terminal and reads `SKILL.md` first
-3. Grant read/write permissions to the repo in `~/.claude/settings.json`
-4. Set up automatic git sync (macOS via launchd, Linux via systemd)
+2. Fill in the brain path in `machine/claude/CLAUDE.md`, which step 8 links as `~/.claude/CLAUDE.md`, so Claude discovers ai-brain from any terminal and reads `SKILL.md` first. The global memory lives in the brain: any edit to `~/.claude/CLAUDE.md` is an edit in the repo, and the watcher commits it. An existing real `~/.claude/CLAUDE.md` is never overwritten: setup warns, and `bash agents/scripts/sync_machine.sh --adopt ~/.claude/CLAUDE.md` hands it over (with a backup)
+3. Merge the brain-owned keys into `~/.claude/settings.json` — repo permissions, plugins, marketplaces, statusline, hook wiring. Personal preferences (`model`, `effortLevel`, `skillOverrides`) are never touched; see `machine/claude/settings-owned.json`
+4. Install `fswatch` (macOS) or `inotify-tools` (Linux) for the auto-push watcher
+5. Set up automatic git sync (macOS via launchd, Linux via systemd); on macOS also the end-of-day snapshot, weekly worktree cleanup and daily health check jobs (see `agents/AGENTS.md`)
+6. Symlink the skills in `skills/` (and the ones listed in `skills/external.tsv`) into `~/.claude/skills/`
+7. Symlink hook scripts into `~/.claude/hooks/`
+8. Deploy `machine/` — see [machine/README.md](machine/README.md)
+9. Install the `secret-prompt` MCP server (macOS) and the `handoff` CLI into `~/.local/bin`
+
+Three more steps are opt-in, because `setup.sh` is also what you re-run to pick up
+a new skill and must not start a long brew run every time. Each one needs its file in `machine/`:
+
+```bash
+bash setup.sh --install-brew      # Homebrew packages from machine/Brewfile
+bash setup.sh --macos-defaults    # machine/macos/defaults.sh (restarts Dock)
+bash setup.sh --node              # node versions from machine/node-versions via fnm
+```
 
 ## Sync
 
@@ -88,9 +104,11 @@ Open any Claude session and start with a natural prompt. The routing is automati
 After setup, start filling in your data:
 
 1. **Identity first** — fill in `identity/voice.md`, `identity/brand.md`, `identity/values.yaml`, and `identity/bio-variants.md`
-2. **Add your stack** — append your tools and languages to `engineering/stack.jsonl`
-3. **Start capturing** — bookmarks, contacts, tasks, and ideas go into their respective modules
-4. **Use naturally** — just talk to Claude. The routing in `SKILL.md` handles the rest.
+2. **Set your objectives** — fill in `operations/goals.yaml` (objectives with priority and due date, plus the `growth` limits); work streams link to them
+3. **Add your stack** — append your tools and languages to `engineering/stack.jsonl`
+4. **Start capturing** — bookmarks, contacts, streams, and ideas go into their respective modules
+5. **Close and reopen the day** — `/eod` saves every stream in flight to `operations/streams/`, `/pickup` reopens them the next morning
+6. **Use naturally** — just talk to Claude. The routing in `SKILL.md` handles the rest.
 
 ## License
 
