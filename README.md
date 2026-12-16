@@ -1,58 +1,22 @@
-# AI Brain — Personal Context OS
+# AI Brain, a personal context OS
 
-A personal second brain for any professional: a CRM specialist, a GIS analyst, a software
-engineer, a lawyer. Gives AI agents structured, token-efficient context through progressive
-disclosure. Your agent installs it by interviewing you.
-
-## Architecture
-
-Two routing files, three-level loading:
-
-- `SKILL.md` — master manifest. Activation triggers, module tree, workflows, guidelines.
-- `AGENTS.md` — behavioral rules, capture triggers, file conventions, request → action decision table.
-
-Loading levels:
-
-- **L1** `SKILL.md` — always loaded; routes to the right module
-- **L2** `MODULE.md` — domain instructions, loaded on demand
-- **L3** `.jsonl` / `.yaml` — structured data, loaded only when needed
-
-## Modules
-
-| Module         | Purpose                                             |
-| -------------- | --------------------------------------------------- |
-| `identity/`    | Voice, brand, values — who you are professionally   |
-| `content/`     | Ideas, drafts, published posts (blog, threads, talks) |
-| `knowledge/`   | Bookmarks, learning tracks, research notes          |
-| `network/`     | Contacts, relationships, meeting history            |
-| `operations/`  | Streams, goals, decisions, metrics                  |
-| `work/`        | Projects, tools, decisions, playbooks — tailored to your role |
-| `packs/`       | Optional role packs (e.g. `engineering`: code review, PR skills) |
-| `agents/`      | Automation scripts                                  |
-| `skills/`      | Workflow skills (`/eod`, `/pickup`, …), linked into `~/.claude/skills/` |
-| `hooks/`       | Claude Code hook scripts, linked into `~/.claude/hooks/` |
-| `machine/`     | Machine config: global `CLAUDE.md`, settings the brain owns, CLI tools — see [machine/README.md](machine/README.md) |
-
-## Design Principles
-
-- **Append-only** — JSONL files never overwritten; history preserved
-- **Just-in-time loading** — only the relevant module per task
-- **Voice-first** — `identity/voice.md` read before any external content
-- **Cross-module references** — knowledge → content, network → operations
+A personal second brain for any professional, such as a CRM specialist, a GIS analyst, a
+software engineer or a lawyer. It gives AI agents structured context and loads only the part a
+task needs. Your agent installs it by interviewing you.
 
 ## Quick start
 
-Open the AI agent you already use (Claude Code, T3, Codex, Gemini CLI…) and tell it:
+Open the AI agent you already use, such as Claude Code, T3, Codex or Gemini CLI, and tell it:
 
 ```text
 Install my AI brain following https://github.com/Evobaso-J/ai-brain-template/blob/main/INSTALL.md
 ```
 
-The agent follows [`INSTALL.md`](INSTALL.md): it asks your language, copies the brain into a local
-folder, asks which parts of the computer it may look at, interviews you about your work for
-~15 minutes, proposes the brain's shape and, after your yes, writes it and runs `setup.sh`.
-At the end it offers a private GitHub copy for backup and sync, and walks you through the
-account, the repository and the sync step by step. GitHub is optional.
+The agent follows [`INSTALL.md`](INSTALL.md). It asks your language and copies the brain into a
+local folder. It asks which parts of the computer it may look at, then interviews you about your
+work for about 15 minutes. It proposes the brain's shape, and after your yes it writes the brain
+and runs `setup.sh`. At the end it offers a private copy on GitHub for backup and sync, and walks
+you through the account, the repository and the sync one step at a time. GitHub is optional.
 
 ### Manual install
 
@@ -62,32 +26,68 @@ With the [GitHub CLI](https://cli.github.com):
 NAME=ai-brain && gh repo create "$NAME" --template Evobaso-J/ai-brain-template --private --clone && cd "$NAME" && bash setup.sh
 ```
 
-Then fill in the files yourself (see Getting Started), or ask your agent to "follow INSTALL.md
-from Phase 3" inside the folder.
+Then fill in the files yourself, as described in "Getting started", or open your agent inside the
+folder and ask it to "follow INSTALL.md from Phase 3".
+
+## Architecture
+
+Two files route every request, and the brain loads in three levels.
+
+- `SKILL.md` is the master manifest. It holds activation triggers, the module tree, workflows and guidelines.
+- `AGENTS.md` holds behavioral rules, capture triggers, file conventions and a table that maps each request to its actions.
+
+Loading levels:
+
+- **L1** `SKILL.md` is always loaded and routes to the right module.
+- **L2** `MODULE.md` holds a module's instructions and loads on demand.
+- **L3** `.jsonl` and `.yaml` files hold structured data and load only when needed.
+
+## Modules
+
+| Module         | Purpose                                             |
+| -------------- | --------------------------------------------------- |
+| `identity/`    | Voice, brand and values: who you are professionally |
+| `content/`     | Ideas, drafts and published posts, threads and talks |
+| `knowledge/`   | Bookmarks, learning tracks, research notes          |
+| `network/`     | Contacts, relationships, meeting history            |
+| `operations/`  | Streams, goals, decisions, metrics                  |
+| `work/`        | Projects, tools, decisions and playbooks, tailored to your role |
+| `packs/`       | Optional role packs, for example `engineering` with code review and PR skills |
+| `agents/`      | Automation scripts                                  |
+| `skills/`      | Workflow skills such as `/eod` and `/pickup`, linked into `~/.claude/skills/` |
+| `hooks/`       | Claude Code hook scripts, linked into `~/.claude/hooks/` |
+| `machine/`     | Machine config: the global `CLAUDE.md`, the settings the brain owns, CLI tools. See [machine/README.md](machine/README.md) |
+
+## Design principles
+
+- **Append-only.** Nothing overwrites a JSONL file, so its history stays.
+- **Just-in-time loading.** Each task loads only the module it needs.
+- **Voice first.** The agent reads `identity/voice.md` before it writes anything for an outside audience.
+- **Cross-module references.** Knowledge feeds content, and network feeds operations.
 
 ## Setup
 
-If you already have a clone and just need to run the setup:
+If you already have a clone, run the setup from inside it:
 
 ```bash
 cd ai-brain
 bash setup.sh
 ```
 
-This will:
+`setup.sh` does the following:
 
-1. Install [Claude Code](https://claude.ai/download) if not already present
-2. Fill in the brain path in `machine/claude/CLAUDE.md`, which step 8 links as `~/.claude/CLAUDE.md`, so Claude discovers ai-brain from any terminal and reads `SKILL.md` first. The global memory lives in the brain: any edit to `~/.claude/CLAUDE.md` is an edit in the repo, and the watcher commits it. An existing real `~/.claude/CLAUDE.md` is never overwritten: setup warns, and `bash agents/scripts/sync_machine.sh --adopt ~/.claude/CLAUDE.md` hands it over (with a backup)
-3. Merge the brain-owned keys into `~/.claude/settings.json` — repo permissions, plugins, marketplaces, statusline, hook wiring. Personal preferences (`model`, `effortLevel`, `skillOverrides`) are never touched; see `machine/claude/settings-owned.json`
-4. Install `fswatch` (macOS) or `inotify-tools` (Linux) for the auto-push watcher
-5. Set up automatic git sync (macOS via launchd, Linux via systemd): commit on every edit, push only if the brain has a remote; on macOS also the end-of-day snapshot and daily health check jobs, plus the weekly worktree cleanup if the engineering pack is installed (see `agents/AGENTS.md`)
-6. Symlink the skills in `skills/` (and the ones listed in `skills/external.tsv`) into `~/.claude/skills/`
-7. Symlink hook scripts into `~/.claude/hooks/`
-8. Deploy `machine/` — see [machine/README.md](machine/README.md)
-9. Install the `secret-prompt` MCP server (macOS) and the `handoff` CLI into `~/.local/bin`
+1. Installs [Claude Code](https://claude.ai/download) if it is missing.
+2. Fills in the brain path in `machine/claude/CLAUDE.md`. Step 8 links that file as `~/.claude/CLAUDE.md`, so Claude finds the brain from any terminal and reads `SKILL.md` first. Any edit to `~/.claude/CLAUDE.md` is an edit in the repo, and the watcher commits it. Setup never overwrites an existing real `~/.claude/CLAUDE.md`. It warns instead, and `bash agents/scripts/sync_machine.sh --adopt ~/.claude/CLAUDE.md` hands that file over and keeps a backup.
+3. Merges the keys the brain owns into `~/.claude/settings.json`: repo permissions, plugins, marketplaces, the status line and hook wiring. It never touches personal preferences such as `model`, `effortLevel` or `skillOverrides`. The list is in `machine/claude/settings-owned.json`.
+4. Installs `fswatch` on macOS or `inotify-tools` on Linux for the sync watcher.
+5. Sets up automatic git sync, with launchd on macOS and systemd on Linux. It commits on every edit and pushes only if the brain has a remote. On macOS it also schedules the end-of-day snapshot and the daily health check, plus the weekly worktree cleanup if the engineering pack is installed. See `agents/AGENTS.md`.
+6. Symlinks the skills in `skills/`, and the ones listed in `skills/external.tsv`, into `~/.claude/skills/`.
+7. Symlinks the hook scripts into `~/.claude/hooks/`.
+8. Deploys `machine/`. See [machine/README.md](machine/README.md).
+9. Installs the `secret-prompt` MCP server on macOS and the `handoff` CLI into `~/.local/bin`.
 
-Three more steps are opt-in, because `setup.sh` is also what you re-run to pick up
-a new skill and must not start a long brew run every time. Each one needs its file in `machine/`:
+Three more steps are opt-in. You re-run `setup.sh` to pick up a new skill, and that run must not
+start a long Homebrew install every time. Each step needs its file in `machine/`:
 
 ```bash
 bash setup.sh --install-brew      # Homebrew packages from machine/Brewfile
@@ -97,33 +97,32 @@ bash setup.sh --node              # node versions from machine/node-versions via
 
 ## Sync
 
-The repo auto-syncs on every edit:
+The repo syncs on every edit:
 
 | Trigger | What happens |
 | --------------- | ----------------------------------------------- |
-| File edit (30s debounce) | `git pull --rebase --autostash` → commit → push (no remote: commit only) |
+| File edit, after 30 seconds without further edits | `git pull --rebase --autostash`, then commit, then push. Without a remote, commit only. |
 
-Single daemon (`watch_and_push.sh`) via launchd (macOS) or systemd (Linux). Logs: `agents/scripts/sync.log`.
+One daemon, `watch_and_push.sh`, runs through launchd on macOS or systemd on Linux. It logs to `agents/scripts/sync.log`.
 
 ### Prerequisites
 
-- **macOS**: `brew install fswatch`
-- **Linux**: `sudo apt install inotify-tools` (or `sudo dnf install inotify-tools`)
+- **macOS:** `brew install fswatch`
+- **Linux:** `sudo apt install inotify-tools` or `sudo dnf install inotify-tools`
 
 ## Usage
 
-Open any Claude session and start with a natural prompt. The routing is automatic via `SKILL.md`.
+Open any agent session and ask in plain words. `SKILL.md` routes the request to the right module.
 
-## Getting Started
+## Getting started
 
-After setup, start filling in your data:
+If you installed by hand, fill in your data after setup:
 
-1. **Identity first** — fill in `identity/voice.md`, `identity/brand.md`, `identity/values.yaml`, and `identity/bio-variants.md`
-2. **Set your objectives** — fill in `operations/goals.yaml` (objectives with priority and due date, plus the `growth` limits); work streams link to them
-3. **Add your tools** — append the apps, platforms and languages you use to `work/tools.jsonl`
-4. **Start capturing** — bookmarks, contacts, streams, and ideas go into their respective modules
-5. **Close and reopen the day** — `/eod` saves every stream in flight to `operations/streams/`, `/pickup` reopens them the next morning
-6. **Use naturally** — just talk to Claude. The routing in `SKILL.md` handles the rest.
+1. **Identity first.** Fill in `identity/voice.md`, `identity/brand.md`, `identity/values.yaml` and `identity/bio-variants.md`.
+2. **Set your objectives.** Fill in `operations/goals.yaml` with objectives, their priority and due date, and the `growth` limits. Work streams link to these objectives.
+3. **Add your tools.** Append the apps, platforms and languages you use to `work/tools.jsonl`.
+4. **Start capturing.** Bookmarks, contacts, streams and ideas go into their modules.
+5. **Close and reopen the day.** `/eod` saves every open stream to `operations/streams/`, and `/pickup` reopens them the next morning.
 
 ## License
 
