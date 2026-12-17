@@ -2,6 +2,35 @@
 
 Complete schema specifications for all data files in the AI Brain.
 
+## Conventions
+
+- **`.jsonl`** — one JSON object per line, append-only, schema comment on line 1
+- **`.yaml`** — structured configuration, human-readable hierarchy
+- **`.md`** — narrative content, freely editable, headers mark sections
+- **`templates/`** — reusable formats, do not modify directly
+
+### Freshness Fields
+
+- `created` — when the entry was first written. Never changes.
+- `updated` — when its content last changed.
+- `checked_at` — when it was last verified against reality, whether or not anything changed.
+
+`stale_brain.py` reads `checked_at` first, then falls back to `updated`, then `created`. So an
+entry you verified today stops being reported today, without pretending it was rewritten.
+
+### Priority Levels
+
+Set on objectives in `operations/goals.yaml`; streams inherit them.
+
+| Level | Meaning | Timeline |
+|-------|---------|----------|
+| P0 | Critical / blocking | Today |
+| P1 | Important | This week |
+| P2 | Planned | This month |
+| P3 | Backlog | No deadline |
+
+---
+
 ## JSONL Conventions
 
 - First line is always a schema comment: `{"_schema": "field1|field2|..."}`

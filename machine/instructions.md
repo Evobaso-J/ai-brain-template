@@ -1,32 +1,19 @@
-# My AI Brain
+# Global instructions
 
 <!-- This is the global instructions file: setup.sh links it into every installed agent client
      (~/.claude/CLAUDE.md, ~/.codex/AGENTS.md, ~/.gemini/GEMINI.md…), loaded in every session.
      setup.sh fills in the brain path on the first run. Edit freely: the rules below are examples. -->
 
-My personal context OS lives at: `{{REPO}}/`
+## My AI brain
 
-## How to load context
+My personal context OS lives at `{{REPO}}/`. The `ai-brain` skill is the way in.
 
-1. Read `{{REPO}}/SKILL.md` — routes to the right module based on the task
-2. Read the relevant module file (L2) for domain-specific instructions
-3. Load `.jsonl` data files (L3) only when the task requires specific entries
-
-**Do not load all files at once.** Max 2 hops to any piece of information.
-
-## Quick reference
-
-| Need | Read |
-|------|------|
-| Route a task | `SKILL.md` |
-| Behavioral rules | `AGENTS.md` |
-| Voice / brand / values / bio | `identity/IDENTITY.md` |
-| Content ideas / posts / drafts | `content/CONTENT.md` |
-| Bookmarks / research / learning | `knowledge/KNOWLEDGE.md` |
-| Contacts / meetings / network | `network/NETWORK.md` |
-| Tasks / priorities / decisions / goals | `operations/OPERATIONS.md` |
-| Work: projects / tools / decisions / playbooks | `work/WORK.md` |
-| Automation scripts | `agents/AGENTS.md` |
+- Load the `ai-brain` skill whenever a task touches my tasks, streams, goals, decisions,
+  contacts, content, projects, tools or notes.
+- Also without being asked: when a choice is made and alternatives are rejected, a brain
+  entry turns out wrong, a commitment is made, someone's role becomes clear, or a number is
+  measured, load the skill and capture it. Then say so in one line.
+- The brain repo commits itself within seconds of every edit. Never commit there.
 
 ## Close tasks — stop when enough is enough — ALWAYS, EVERY PROJECT
 
@@ -62,11 +49,6 @@ Write for the human who has to read it:
 - 3–6 lines total. If it needs more than that, it is not a comment — it is a doc, a PR body, or
   a call.
 - No code blocks. No pasted evidence or logs. Link the PR or the file instead.
-
-## ai-brain auto-commits
-
-The ai-brain repo (`{{REPO}}`) commits itself within seconds of every edit
-(`sync: auto <date>` commits). Never commit there, and never list "commit" as a pending step or a risk.
 
 ## Secrets
 

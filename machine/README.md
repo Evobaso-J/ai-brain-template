@@ -4,7 +4,7 @@ Machine configuration: what it takes to make a new machine work like this one.
 
 Not a context module. No agent session needs to read this folder: it sits at the
 second level, next to `skills/` and `hooks/`, which is why it has a `README.md` and
-not a `MACHINE.md`. On purpose it does **not** appear in `machine/claude/CLAUDE.md`,
+not a `MACHINE.md`. On purpose it does **not** appear in `machine/instructions.md`,
 even though that file lives here: that file is the global instructions file, linked
 into every installed client (table below) and loaded in every session, forever,
 while provisioning is a once-per-machine job.
@@ -15,7 +15,7 @@ Shipped with the template:
 
 | Path | Deploy | Ends up in |
 |---|---|---|
-| `claude/CLAUDE.md` | **symlink**, per installed client | the global instructions path of each client (table below) |
+| `instructions.md` | **symlink**, per installed client | the global instructions path of each client (table below) |
 | `claude/settings-owned.json` | key-level merge, only if Claude Code is installed | `~/.claude/settings.json` |
 
 Where each client reads the global instructions and the skills. `setup.sh` links only

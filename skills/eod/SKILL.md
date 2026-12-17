@@ -32,8 +32,8 @@ your client has it as a tool) you may still look up. The only other differences 
 Steps 3 and 4.
 
 **Paths:** every relative path in this skill (`operations/…`, `agents/…`, `work/…`,
-`AGENTS.md`) is under the brain root (`$BRAIN_DIR`, e.g. `~/ai-brain/`), whatever cwd the session
-started in. Inside another repo, `AGENTS.md` is a different file.
+`SKILL.md`, `references/…`) is under the brain root (`$BRAIN_DIR`, e.g. `~/ai-brain/`), whatever cwd
+the session started in. Inside another repo, `SKILL.md` is a different file.
 
 **Issue tracker (optional):** if an issue tracker such as Linear is connected via MCP, use its
 `get_issue` / `list_issues` / notifications tools where this skill says "tracker". Skip otherwise:
@@ -109,7 +109,7 @@ every tracker step degrades to sessions + git + `gh`.
    **The tracker's suggested branch name is not the real branch**: do not use it to infer the
    path, the path comes from the sessions.
 5. Existing streams: read `operations/streams/*.md`. A file with `updated` = today and `source`
-   other than `auto` (a manual `/eod`, a checkpoint — see `AGENTS.md` "Workstream checkpoints" —
+   other than `auto` (a manual `/eod`, a checkpoint — see `references/workstreams.md` —
    or a hand edit) wins over the automatic reconstruction: do not overwrite that recap, only add
    the new facts. This holds for the 18:00 job after a manual `/eod` too.
 6. Goals: read `operations/goals.yaml` (`objectives` and `growth`), only objectives with
@@ -262,7 +262,7 @@ what you write lands on `origin/main` without review. No secrets in recaps.
 
 Two checks that close the loop, because nobody will say "save this":
 
-1. **Capture triggers** — walk the "Capture Triggers" table of `AGENTS.md` over the day just
+1. **Capture triggers** — walk the "Capture Triggers" table of `SKILL.md` over the day just
    read. A decision with rejected alternatives, a brain fact proved wrong, a costly dead end, a
    measured number, a role discovered, a commitment made: if something fired, write it where the
    table says. Interactive: propose; `--auto`: write only what a verifiable fact supports.

@@ -32,14 +32,14 @@ if [ ! -s "$HOME/.config/ai-brain/agent" ]; then
   echo "         the end-of-day snapshot is not scheduled"
 fi
 
-# 2. ~/.claude/CLAUDE.md is a symlink to machine/claude/CLAUDE.md, made by
-#    sync_machine.sh in step 8. A real file already there gets a warn: hand it
+# 2. Each client's global instructions file (e.g. ~/.claude/CLAUDE.md) is a symlink to
+#    machine/instructions.md, made by sync_machine.sh in step 8. A real file already there gets a warn: hand it
 #    over once with `bash agents/scripts/sync_machine.sh --adopt ~/.claude/CLAUDE.md`.
 #    On the first run, fill the {{REPO}} placeholder with this clone's path.
-GLOBAL_MD="$REPO/machine/claude/CLAUDE.md"
+GLOBAL_MD="$REPO/machine/instructions.md"
 if grep -q '{{REPO}}' "$GLOBAL_MD"; then
   sed "s|{{REPO}}|$REPO|g" "$GLOBAL_MD" > "$GLOBAL_MD.tmp" && mv "$GLOBAL_MD.tmp" "$GLOBAL_MD"
-  echo "==> Filled in the brain path in machine/claude/CLAUDE.md"
+  echo "==> Filled in the brain path in machine/instructions.md"
 fi
 
 # 3. Client-specific wiring beyond links (Claude: settings.json permissions and hooks),
@@ -57,11 +57,12 @@ else
   echo "==> Background jobs configured ($BRAIN_OS)"
 fi
 
-# 6. Link skills into each client: ~/.claude/skills/ and/or ~/.agents/skills/
+# 6. Link skills into each client: ~/.claude/skills/ and/or ~/.agents/skills/,
+#    the brain itself included, as the ai-brain skill
 bash "$REPO/agents/scripts/sync_skills.sh" "$REPO"
 echo "==> Skills linked into the agent clients found"
 
-# 8. Deploy machine/ — global CLAUDE.md, and any dotfiles, Claude commands/scripts
+# 8. Deploy machine/ — global instructions file, and any dotfiles, Claude commands/scripts
 #    or VS Code config you add there (see machine/README.md).
 #    Never overwrites an existing real file: it warns and tells you to adopt it
 #    explicitly. Adoption is the one irreversible step here and is deliberately

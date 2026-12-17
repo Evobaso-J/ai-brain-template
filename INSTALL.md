@@ -17,7 +17,7 @@ reads first. It holds who the owner is, how they work, their tools, projects and
 1. **Speak the owner's language.** Detect it from their first message and confirm it in your first
    question. Interview, proposals and every generated text the owner reads (`identity/*`,
    `work/WORK.md` role line and examples, goals) are in that language. File names, JSON keys and
-   the agent-facing instructions (`SKILL.md`, `AGENTS.md`, module instructions) stay in English.
+   the agent-facing instructions (`SKILL.md`, `references/`, module instructions) stay in English.
 2. **One question per turn**, with a recommended answer when there is one. Prefer a choice widget
    (e.g. `AskUserQuestion`) when your client has one.
 3. **Consent before reading.** Read nothing on the machine outside the brain folder until the owner
@@ -143,7 +143,7 @@ Adapt words to the role. Suggested order:
    articles, papers or sources to come back to? — decide `content/` and `knowledge/`.
 7. What are your 1–3 goals for the next three months? — becomes `operations/goals.yaml`.
 8. How should the agent behave with you? (ask before sending messages, how brief, what never to do)
-   — becomes the rules in `machine/claude/CLAUDE.md`. Show the template's example rules
+   — becomes the rules in `machine/instructions.md`. Show the template's example rules
    (close tasks, ask before irreversible actions, approve comments) and ask which to keep.
 9. Do you often weigh options before a big decision? — decides the `/debate` skill.
 
@@ -183,14 +183,14 @@ Write in the brain folder only.
 5. **`network/contacts.jsonl`** (if kept): one line per person from Q4 or the calendar: name, role
    if known, `how_met` (`work` for colleagues and clients), `circle` (`inner` for daily
    collaborators and their manager, otherwise `active`). Nothing else.
-6. **`machine/claude/CLAUDE.md`**: add a `## Language` section ("Talk to me in <language>."), keep
+6. **`machine/instructions.md`**: add a `## Language` section ("Talk to me in <language>."), keep
    the example rules the owner kept in Q8, delete the others, add their own. If you delete "Comments
-   to people", also delete rule 12 in `AGENTS.md`, which points to it. Keep the `{{REPO}}` placeholders: `setup.sh` fills them.
+   to people", also delete rule 12 in `SKILL.md`, which points to it. Keep the `{{REPO}}` placeholders: `setup.sh` fills them.
    If the owner has an existing global instructions file (scan), read it only now, and only if they
    agree, and fold its rules in.
 7. **Removed modules**: delete the folder, then `grep -rn "<module>/" . --exclude-dir=.git
-   --exclude-dir=packs` and remove or reword every hit (routing tables in `SKILL.md`, `AGENTS.md`,
-   `machine/claude/CLAUDE.md`, other modules' cross-references, `README.md`,
+   --exclude-dir=packs` and remove or reword every hit (routing tables in `SKILL.md`, `references/`,
+   `machine/instructions.md`, other modules' cross-references, `README.md`,
    `references/file-formats.md`, `examples/`). Scripts tolerate a missing module: leave them.
    Leave no route pointing to a missing file.
 8. **Packs**: install each one following the contract in `packs/README.md`.
@@ -202,10 +202,10 @@ Write in the brain folder only.
 Tell the owner what happens next, then ask for a yes:
 
 - Setup configures only the agent clients installed on this computer and installs none. Each one
-  gets a link from its global instructions file to the brain's `machine/claude/CLAUDE.md`, so
+  gets a link from its global instructions file to the brain's `machine/instructions.md`, so
   every new agent session finds the brain (paths per client in `machine/README.md`). An existing
   file is never overwritten: setup warns and stops there.
-- The brain's skills are linked into `~/.claude/skills/` if Claude Code is installed, and into
+- The brain's skills, and the brain itself as the `ai-brain` skill, are linked into `~/.claude/skills/` if Claude Code is installed, and into
   `~/.agents/skills/` for Codex, Gemini CLI, Copilot CLI, Cursor or OpenCode.
 - If Claude Code is installed, a few keys are added to `~/.claude/settings.json` (nothing removed).
 - A background job saves the brain on every change (and pushes it, if it has a GitHub copy).

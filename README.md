@@ -105,12 +105,12 @@ flowchart TD
 
 | Level | File | When it loads |
 | :---: | --- | --- |
-| **L1** | `SKILL.md`, the master manifest: activation triggers, module tree, workflows, guidelines | Always |
+| **L1** | `SKILL.md`, the `ai-brain` skill: routing, rules, capture triggers, request → action table | Always |
 | **L2** | `MODULE.md`, one module's instructions | On demand |
 | **L3** | `.jsonl` and `.yaml`, structured data | Only when needed |
 
-Next to `SKILL.md`, **`AGENTS.md`** holds behavioral rules, capture triggers, file conventions
-and a table that maps each request to its actions.
+`SKILL.md` is the only place the brain's rules live. Longer procedures sit in `references/`
+(work streams, file formats), loaded when a task needs them. `AGENTS.md` only points to it.
 
 ### Design principles
 
@@ -191,7 +191,7 @@ bash setup.sh
 <br>
 
 1. **Finds your agents.** Looks for the clients it supports (`claude`, `codex`, `gemini` or its successor `agy`, `copilot`, `opencode`, `cursor`) and configures only the ones it finds. It installs no AI client: if it finds none, it stops with an error. The first one it finds among `claude`, `codex`, `gemini`, `agy` and `copilot` goes into `~/.config/ai-brain/agent`, the client the scheduled jobs run with; edit that file to switch.
-2. **Points your agents at the brain.** Fills in the brain path in the global instructions file, `machine/claude/CLAUDE.md`. Step 8 links that file into each client it found (for example `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`; full list in [machine/README.md](machine/README.md)), so your agent finds the brain from any terminal and reads `SKILL.md` first. Any edit to a linked file is an edit in the repo, and the watcher commits it. Setup never overwrites an existing real file there. It warns instead, and `bash agents/scripts/sync_machine.sh --adopt <path>` hands that file over and keeps a backup.
+2. **Points your agents at the brain.** Fills in the brain path in the global instructions file, `machine/instructions.md`. Step 8 links that file into each client it found (for example `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`; full list in [machine/README.md](machine/README.md)), so your agent finds the brain from any terminal. That file stays short: it says the brain exists and when to load the `ai-brain` skill, which setup links into every client's skills folder. Any edit to a linked file is an edit in the repo, and the watcher commits it. Setup never overwrites an existing real file there. It warns instead, and `bash agents/scripts/sync_machine.sh --adopt <path>` hands that file over and keeps a backup.
 3. **Merges Claude Code settings.** If Claude Code is installed, merges the keys the brain owns into `~/.claude/settings.json`: repo permissions, plugins, marketplaces, the status line and hook wiring. It never touches personal preferences such as `model`, `effortLevel` or `skillOverrides`. The list is in `machine/claude/settings-owned.json`.
 4. **Installs the file watcher.** `fswatch` on macOS or `inotify-tools` on Linux, for the sync watcher.
 5. **Schedules the jobs.** Sets up automatic git sync: it commits on every edit and pushes only if the brain has a remote. It also schedules the end-of-day snapshot and the daily health check, plus the weekly worktree cleanup if the engineering pack is installed. The jobs are declared once in `agents/scripts/setup_jobs.sh`, and an OS adapter in `agents/scripts/os/` installs them with the machine's scheduler: launchd on macOS, systemd user timers on Linux, Task Scheduler on Windows (through Git Bash, with Developer Mode on for links). See `agents/AGENTS.md`.

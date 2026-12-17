@@ -33,7 +33,7 @@ closed: []
 # Order = priority.
 backlog: []
 
-# Work rules. Read by the capacity gate in AGENTS.md and by /pickup.
+# Work rules. Read by the capacity gate in references/workstreams.md and by /pickup.
 growth:
   max_active_streams: 3
   stream_requires: [objective, stop_if]
