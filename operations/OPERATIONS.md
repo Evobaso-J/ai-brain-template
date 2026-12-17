@@ -110,7 +110,7 @@ objective's level; `rank` orders streams inside the same objective.
 
 **Add a task:**
 
-1. New work: run the capacity gate in `AGENTS.md` (objective + `stop_if`, pushback if over
+1. New work: run the capacity gate in `references/workstreams.md` (objective + `stop_if`, pushback if over
    `growth.max_active_streams`). A task inside an existing stream skips it.
 2. Note any blocked dependencies
 3. Create or update `streams/<id>.md` with that objective (personal: `personal/todos.md`)

@@ -20,6 +20,9 @@ Thumbs.db
 # daemon would commit them as absolute-path symlinks.
 # RULE: every name in skills/external.tsv must be listed here as /skills/<name>.
 
+# --- The brain's own skill link (sync_skills.sh Phase 1b): points at the repo root ---
+/skills/ai-brain
+
 # --- Skills synced from claude.ai: written by Claude Code, not by the brain ---
 /skills/synced/
 

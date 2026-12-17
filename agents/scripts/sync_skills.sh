@@ -57,6 +57,7 @@ for skills_dir in "${SKILL_DIRS[@]}"; do
   fi
   for dir in "$BRAIN"/skills/*/; do
     name="$(basename "$dir")"
+    [ "$name" = ai-brain ] && continue  # the brain's own link, made below
     src="${dir%/}"
     if [ -z "$(ls -A "$dir" 2>/dev/null)" ]; then
       echo "skip   $name (empty — likely uninitialized submodule)"
@@ -67,6 +68,13 @@ for skills_dir in "${SKILL_DIRS[@]}"; do
     link_one "$src" "$skills_dir/$name"
   done
 done
+
+# --- Phase 1b: the brain itself, as the ai-brain skill ----------------------
+# SKILL.md at the brain root is the single source of the brain's rules: every
+# client finds it as a skill, Cursor included (it has no global instructions file).
+# When a skills dir is <brain>/skills, this link lands inside the repo: /skills/ai-brain
+# is gitignored for that reason.
+link_skill "$BRAIN" ai-brain
 
 # --- Phase 2: external skills ----------------------------------------------
 # NOTE: every name listed in external.tsv must also be listed in .gitignore.

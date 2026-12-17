@@ -8,7 +8,7 @@
 # Deploy mechanism, per file type:
 #   dotfiles          symlink — the repo becomes a live drift detector: edit
 #                     ~/.zshrc at 2am and `git status` shows it tomorrow
-#   claude CLAUDE.md  symlink (the global memory lives in the brain)
+#   instructions.md   symlink, per client (the global memory lives in the brain)
 #   claude commands   symlink, per file (never the whole directory)
 #   claude scripts    symlink, per file
 #   vscode            COPY — VS Code rewrites its own settings.json whenever you
@@ -50,7 +50,7 @@ managed_source() {
     *) # a global instructions file, or a file in a per-file dir, of a client adapter
        local c sub dir glob
        for c in $BRAIN_CLIENTS; do
-         client_call "$c" client_instructions | grep -qxF "$1" && { echo "$MACHINE/claude/CLAUDE.md"; return; }
+         client_call "$c" client_instructions | grep -qxF "$1" && { echo "$MACHINE/instructions.md"; return; }
          while IFS=$'\t' read -r sub dir glob; do
            # shellcheck disable=SC2053  # glob match on purpose
            [[ "$1" == "$dir/"$glob ]] && { echo "$MACHINE/$sub/$(basename "$1")"; return; }
@@ -119,10 +119,12 @@ done
 # lands in the brain and the watcher commits it.
 # Linked into every agent client installed on the machine, so global rules apply
 # everywhere. A client that is not installed gets nothing (no stray config dirs).
-GLOBAL_MD="$MACHINE/claude/CLAUDE.md"
+GLOBAL_MD="$MACHINE/instructions.md"
 # The files come from each client's adapter (clients/<name>.sh, client_instructions).
 # tab-separated: HOME may contain spaces (C:\Users\John Smith)
 while IFS=$'\t' read -r c target; do
+  # Migration: the file used to be machine/claude/CLAUDE.md. A link to that old path is ours: replace it.
+  [ -L "$target" ] && [ "$(readlink "$target")" = "$MACHINE/claude/CLAUDE.md" ] && rm "$target"
   link_one "$GLOBAL_MD" "$target" "($c)"
 done < <(for c in $(clients_present); do client_call "$c" client_instructions | sed "s|^|$c$(printf '\t')|"; done | awk -F'\t' '!seen[$2]++')
 
