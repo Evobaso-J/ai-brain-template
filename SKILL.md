@@ -1,6 +1,13 @@
 ---
 name: ai-brain
-description: This skill should be used when the user asks to "add a task", "log a decision", "save bookmark", "prep for meeting", "weekly review", "write a post", "check my voice", "add a project", "playbook for", "note this", "remember this", "we decided", "from now on", "what do I have pending", "update the brain", "what is stale" — and ALSO without being asked, whenever a capture trigger in this skill fires: a decision with rejected alternatives, a brain entry proved wrong, a dead end worth a playbook, a measured number, a person's role discovered, a commitment made, or a piece of work that went idle.
+description: >-
+  This skill should be used when the user asks to "add a task", "log a decision", "save
+  bookmark", "prep for meeting", "weekly review", "write a post", "check my voice", "add a
+  project", "playbook for", "note this", "remember this", "we decided", "from now on", "what do
+  I have pending", "update the brain", "what is stale" — and ALSO without being asked, whenever
+  a capture trigger in this skill fires: a decision with rejected alternatives, a brain entry
+  proved wrong, a dead end worth a playbook, a measured number, a person's role discovered, a
+  commitment made, or a piece of work that went idle.
 version: 2.0.0
 ---
 
